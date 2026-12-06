@@ -92,6 +92,7 @@ function boot() {
     if (shown >= 99.5 && !loaded) { loaded = true; intro(); }
   };
   gsap.ticker.add(loaderTick);
+  setTimeout(() => { mark('glb', 1); mark('hdr', 1); }, 7000); // connessione lenta: il sito parte, il 3D finisce di caricarsi in background
   setTimeout(() => { if (!loaded) { Object.keys(got).forEach((k) => mark(k, 1)); } }, 16000); // rete lentissima: non bloccare per sempre
 
   /* ======================================================================
@@ -189,10 +190,9 @@ function boot() {
      ====================================================================== */
   {
     const man = $('manifesto');
-    man.setAttribute('aria-label', man.textContent.trim());
-    man.innerHTML = man.textContent.trim().split(/\s+/).map((w) => `<span class="wd" aria-hidden="true">${w}</span>`).join(' ');
+    man.innerHTML = man.textContent.trim().split(/\s+/).map((w) => `<span class="wd">${w}</span>`).join(' ');
     if (reduce) gsap.set('.wd', { opacity: 1 });
-    else gsap.to('.wd', { opacity: 1, stagger: 0.12, ease: 'none', scrollTrigger: { trigger: man, start: 'top 78%', end: 'bottom 52%', scrub: true } });
+    else gsap.fromTo('.wd', { opacity: 0.5 }, { opacity: 1, stagger: 0.12, ease: 'none', scrollTrigger: { trigger: man, start: 'top 78%', end: 'bottom 52%', scrub: true } });
     const track = $('marquee');
     if (!reduce) {
       const mq = gsap.to(track, { xPercent: -50, duration: 36, ease: 'none', repeat: -1 });
@@ -322,7 +322,7 @@ function boot() {
     if (!reduce) gsap.fromTo('.ghost', { xPercent: -7 }, { xPercent: 7, ease: 'none', scrollTrigger: { trigger: sec, start: 'top bottom', end: 'bottom top', scrub: true } });
 
     const lu = $('luList');
-    lu.innerHTML = COLORS.map((c, i) => `<li tabindex="0" role="button" class="${lum(hex(c.c)) < 0.55 ? 'lt' : ''}" style="--c:${c.c}" data-i="${i}" aria-label="Configura in ${c.n}"><span class="n">911 GT3 RS<em>${c.n} · ${c.it}</em></span><span class="s">525 CV · 3,2 s · 296 km/h</span><span class="d"></span></li>`).join('');
+    lu.innerHTML = COLORS.map((c, i) => `<li tabindex="0" class="${lum(hex(c.c)) < 0.55 ? 'lt' : ''}" style="--c:${c.c}" data-i="${i}"><span class="n">911 GT3 RS<em>${c.n} · ${c.it}</em></span><span class="s">525 CV · 3,2 s · 296 km/h</span><span class="d"></span></li>`).join('');
     lu.addEventListener('click', (e) => { const li = e.target.closest('li'); if (li) setColor(+li.dataset.i, true); });
     lu.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { const li = e.target.closest('li'); if (li) { e.preventDefault(); setColor(+li.dataset.i, true); } } });
     if (!reduce) gsap.from('.lu-list li', { opacity: 0, y: 30, duration: 1, ease: 'expo.out', stagger: 0.06, scrollTrigger: { trigger: lu, start: 'top 85%', once: true } });

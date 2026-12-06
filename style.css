@@ -120,7 +120,7 @@ section{padding:var(--sec) var(--gut)}
 
 /* ---------- manifesto ---------- */
 .manifesto-text{font-family:var(--mi);font-size:clamp(22px,3.5vw,52px);line-height:1.28;max-width:24em;letter-spacing:-.01em}
-.manifesto-text .wd{opacity:.14;display:inline-block;margin-right:.26em}
+.manifesto-text .wd{opacity:.5;display:inline-block;margin-right:.26em}
 .marquee{overflow:hidden;border-block:1px solid #1d2024;padding:clamp(18px,2vw,30px) 0}
 .track{display:flex;gap:clamp(36px,5vw,80px);width:max-content;will-change:transform}
 .sil-band span,.track span{flex:none}
