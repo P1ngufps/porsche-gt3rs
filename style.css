@@ -163,7 +163,7 @@ section{padding:var(--sec) var(--gut)}
 }
 .accel-sec{padding-top:calc(var(--sec)*.3)}
 .accel{display:grid;gap:clamp(18px,2vw,28px);max-width:1100px}
-.accel h3{margin-bottom:8px;font-size:clamp(18px,2vw,26px)}
+.accel .sub{margin-bottom:8px;font-size:clamp(18px,2vw,26px)}
 .arow{display:grid;grid-template-columns:clamp(96px,12vw,150px) minmax(0,1fr) 72px;align-items:center;gap:clamp(12px,2vw,28px);font-size:15px;color:#b7bdc3}
 .arow b{font-weight:600;color:#fff;text-align:right;white-space:nowrap;font-size:17px}
 .abar{height:4px;background:#171a1e;position:relative;overflow:hidden}
@@ -238,7 +238,7 @@ section{padding:var(--sec) var(--gut)}
 .studio-bar::before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;background:currentColor;opacity:.55;mix-blend-mode:normal}
 .studio-bar{border-top-color:transparent}
 .studio.on-dark{color:#fff}.studio.on-dark .ghost{-webkit-text-stroke-color:rgba(255,255,255,.22)}
-.studio-name h3{font-size:clamp(22px,3vw,38px)}
+.studio-title{font-family:var(--mi);line-height:1.1;font-size:clamp(22px,3vw,38px)}
 .studio-name p{margin:8px 0 0;font-size:14px;min-height:1.65em}
 .swatches{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .sw{width:46px;height:46px;border-radius:50%;border:0;padding:0;cursor:pointer;background:none;position:relative;display:grid;place-items:center}
@@ -258,7 +258,7 @@ section{padding:var(--sec) var(--gut)}
 .aero-nums div{padding:22px 0;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px}
 .aero-nums div+div{border-left:1px solid var(--line);padding-left:clamp(16px,3vw,40px)}
 .aero-nums b{font-family:var(--mi);font-weight:400;font-size:clamp(30px,4.6vw,70px);line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.aero-nums b.u{font-size:clamp(14px,1.6vw,22px);color:var(--red);letter-spacing:0}
+.aero-nums b.u{font-size:clamp(14px,1.6vw,22px);color:#ff5560;letter-spacing:0}
 .aero-nums span{flex-basis:100%;margin-top:10px;color:var(--g);font-size:14px}
 @media(max-width:860px){.aero{grid-template-columns:minmax(0,1fr)}.rv-wide{aspect-ratio:16/9}}
 
