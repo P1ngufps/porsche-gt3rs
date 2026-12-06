@@ -1,5 +1,6 @@
 /* 911 GT3 RS — Alessio Nichetti
    Un solo ticker (GSAP) guida: Lenis (scroll), ScrollTrigger, rendering 3D. Nessun altro requestAnimationFrame. */
+import { createEngineAudio } from './audio.js';
 const gsap = window.gsap, ST = window.ScrollTrigger, SplitText = window.SplitText, Lenis = window.Lenis;
 const $ = (id) => document.getElementById(id);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -63,12 +64,16 @@ function boot() {
 
   /* ---------- suono motore (opzionale, si attiva con un tocco) ---------- */
   const sndBtn = $('snd');
-  if (sndBtn) sndBtn.addEventListener('click', async () => {
-    if (!audio) { const { createEngineAudio } = await import('./audio.js'); audio = createEngineAudio({ gsap }); }
-    const turnOn = !audio.on; sndBtn.setAttribute('aria-pressed', String(turnOn));
-    sndBtn.querySelector('b').textContent = turnOn ? 'on' : 'off'; sndBtn.setAttribute('aria-label', turnOn ? 'Disattiva il suono del motore' : 'Attiva il suono del motore');
-    if (turnOn) { const ok = await audio.enable(); audio.active(zones.size > 0); if (!ok) { sndBtn.setAttribute('aria-pressed', 'false'); sndBtn.querySelector('b').textContent = 'off'; } } else audio.disable();
-  });
+  if (sndBtn) {
+    audio = createEngineAudio({ gsap });
+    sndBtn.addEventListener('click', () => {
+      const turnOn = !audio.on;
+      const p = turnOn ? audio.enable() : (audio.disable(), Promise.resolve(true)); // enable() parte subito, dentro il tocco
+      sndBtn.setAttribute('aria-pressed', String(turnOn));
+      sndBtn.querySelector('b').textContent = turnOn ? 'on' : 'off'; sndBtn.setAttribute('aria-label', turnOn ? 'Disattiva il suono del motore' : 'Attiva il suono del motore');
+      p.then((ok) => { if (turnOn) { if (ok) audio.active(zones.size > 0); else { sndBtn.setAttribute('aria-pressed', 'false'); sndBtn.querySelector('b').textContent = 'off'; } } });
+    });
+  }
   document.addEventListener('visibilitychange', () => audio?.pauseHidden(document.hidden));
 
   /* ---------- hero 4K (immagine Higgsfield) ---------- */

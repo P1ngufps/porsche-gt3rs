@@ -53,6 +53,7 @@ export async function createScene({ camsEl, studioEl, onProgress = () => {}, red
   let studioInit = false;
   const controls = new OrbitControls(studioCam, canvas);
   Object.assign(controls, { enableDamping: true, dampingFactor: 0.06, enablePan: false, minDistance: 4.6, maxDistance: 12, maxPolarAngle: Math.PI / 2.04, autoRotate: !reduce, autoRotateSpeed: 0.8, enabled: false });
+  canvas.style.touchAction = 'auto';
   controls.target.set(0, 0.55, 0); studioCam.position.set(-6.4, 2.1, 6.2);
 
   /* ---------- HDRI da studio + modello (in parallelo, con avanzamento reale) ---------- */
@@ -182,6 +183,9 @@ export async function createScene({ camsEl, studioEl, onProgress = () => {}, red
     if (canvas.parentElement !== el) el.prepend(canvas);
     host = el;
     controls.enabled = m === 'studio';
+    /* OrbitControls imposta touch-action:none sul canvas: su iPhone bloccava lo scroll della pagina. In 3D scorre sempre; nel configuratore solo il gesto orizzontale ruota. */
+    canvas.style.touchAction = m === 'studio' ? 'pan-y' : 'auto';
+    canvas.style.pointerEvents = m === 'studio' ? 'auto' : 'none';
     mirror.visible = m === 'cams' && mirrorOn;
     floor.visible = m === 'cams';
     shadow.material.opacity = m === 'cams' ? 0.95 : 0.7;

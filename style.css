@@ -327,7 +327,7 @@ body::after{content:"";position:fixed;inset:0;z-index:90;pointer-events:none;opa
 .hero-clip{opacity:0;transition:opacity 1.6s ease;background:transparent}.hero-clip.on{opacity:1}
 @media (max-width:760px){.hero-img,.hero-clip{object-position:46% 60%}}
 
-.snd{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:10px;height:40px;padding:0 16px 0 14px;border:1px solid rgba(255,255,255,.28);border-radius:99px;background:rgba(10,10,12,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font:500 11px/1 'Manrope',sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:border-color .3s,background .3s}
+.snd{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));z-index:80;touch-action:manipulation;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;gap:10px;height:40px;padding:0 16px 0 14px;border:1px solid rgba(255,255,255,.28);border-radius:99px;background:rgba(10,10,12,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font:500 11px/1 'Manrope',sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:border-color .3s,background .3s}
 .snd b{font-weight:600;color:#9aa0a6}.snd[aria-pressed=true]{border-color:#e3202c}.snd[aria-pressed=true] b{color:#fff}
 .snd-eq{display:flex;align-items:flex-end;gap:2px;height:14px}.snd-eq i{width:2px;height:4px;background:currentColor;border-radius:1px;display:block}
 .snd[aria-pressed=true] .snd-eq i{animation:eq .9s ease-in-out infinite}.snd-eq i:nth-child(2){animation-delay:-.3s}.snd-eq i:nth-child(3){animation-delay:-.6s}.snd-eq i:nth-child(4){animation-delay:-.15s}
@@ -339,3 +339,4 @@ body::after{content:"";position:fixed;inset:0;z-index:90;pointer-events:none;opa
 .cams-sticky::after{content:"";position:absolute;left:0;right:0;top:0;height:clamp(110px,18vh,170px);z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(5,6,8,.82) 0%,rgba(5,6,8,.5) 45%,rgba(5,6,8,0) 100%)}
 body.on3d .nav{mix-blend-mode:normal;color:#fff;text-shadow:0 1px 14px rgba(0,0,0,.65),0 0 2px rgba(0,0,0,.5)}
 body.on3d .brand i{opacity:.7}
+@media (max-width:760px){.cams{height:560vh}}

@@ -11,10 +11,21 @@ export function createEngineAudio({ gsap, base = 'assets/audio/' }) {
 
   const level = (k, L) => { if (k <= L.lo || k >= L.hi) return L.pk === 0 && k <= 0 ? 1 : 0; return k < L.pk ? (k - L.lo) / (L.pk - L.lo) : (L.hi - k) / (L.hi - L.pk); };
 
-  async function build() {
+  let comp = null;
+  /* parte SINCRONA, dentro il tocco: iOS sblocca l'audio solo se il contesto nasce e riparte nello stesso gesto */
+  function unlock() {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
-    ctx = new AC(); master = ctx.createGain(); master.gain.value = 0;
-    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3; comp.connect(master); master.connect(ctx.destination);
+    if (!ctx) {
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* ignora */ } // suona anche con l'interruttore silenzioso
+      ctx = new AC(); master = ctx.createGain(); master.gain.value = 0;
+      comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3; comp.connect(master); master.connect(ctx.destination);
+    }
+    ctx.resume();
+    const b = ctx.createBuffer(1, 1, 22050), s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(0);
+    return true;
+  }
+
+  async function build() {
     const bufs = await Promise.all(LAYERS.map(async (L) => { try { const r = await fetch(`${base}${L.n}.m4a`); return await ctx.decodeAudioData(await r.arrayBuffer()); } catch (e) { return null; } }));
     if (bufs.some((b) => !b)) return false;
     LAYERS.forEach((L, i) => { L.g = ctx.createGain(); L.g.gain.value = 0; L.g.connect(comp); L.src = ctx.createBufferSource(); L.src.buffer = bufs[i]; L.src.loop = true; L.src.connect(L.g); L.src.start(); });
@@ -40,7 +51,8 @@ export function createEngineAudio({ gsap, base = 'assets/audio/' }) {
   return {
     get on() { return on; },
     async enable() {
-      if (!ctx) { built = await build(); if (!built) return false; }
+      if (!unlock()) return false; // sincrono: nessun await prima
+      if (!built) { built = await build(); if (!built) return false; }
       if (ctx.state !== 'running') await ctx.resume();
       on = true; if (!tick) { tick = step; gsap.ticker.add(tick); }
       vel = 1500; apply(); return true;
