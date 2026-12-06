@@ -14,7 +14,7 @@
 
 <link rel="preload" href="assets/fonts/michroma-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/img/poster-1600.webp" as="image" type="image/webp" imagesrcset="assets/img/poster-800.webp 800w, assets/img/poster-1600.webp 1600w" imagesizes="100vw" fetchpriority="high">
+<link rel="preload" as="image" type="image/avif" imagesrcset="assets/img/hero-800.avif 800w, assets/img/hero-1600.avif 1600w, assets/img/hero-2560.avif 2560w, assets/img/hero-3840.avif 3840w" imagesizes="100vw" fetchpriority="high">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preload" href="assets/gt3rs-stemmi.glb" as="fetch" crossorigin>
 <link rel="preload" href="assets/hdr/studio_small_09_1k.hdr" as="fetch" crossorigin>
@@ -69,8 +69,10 @@
 
 <!-- HERO -->
 <section class="hero" id="top">
-  <video class="hero-video" id="heroVideo" muted loop playsinline autoplay preload="auto" poster="assets/img/poster-1600.webp" aria-hidden="true" tabindex="-1">
-  </video>
+  <picture>
+    <source type="image/avif" srcset="assets/img/hero-800.avif 800w, assets/img/hero-1600.avif 1600w, assets/img/hero-2560.avif 2560w, assets/img/hero-3840.avif 3840w" sizes="100vw">
+    <img class="hero-video" id="heroVideo" src="assets/img/hero-1600.webp" srcset="assets/img/hero-800.webp 800w, assets/img/hero-1600.webp 1600w, assets/img/hero-2560.webp 2560w, assets/img/hero-3840.webp 3840w" sizes="100vw" width="3840" height="2160" alt="" aria-hidden="true" fetchpriority="high" decoding="async">
+  </picture>
   <div class="hero-shade"></div>
   <div class="hero-copy">
     <p class="kicker light" data-fade>992 · Grigio ghiaccio · Livrea rossa e nera</p>

@@ -60,9 +60,8 @@ function boot() {
     else el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
   };
 
-  /* ---------- video hero: scelta del file per schermo, avanzamento reale ---------- */
+  /* ---------- hero 4K (immagine Higgsfield) ---------- */
   const hv = $('heroVideo');
-  hv.src = innerWidth <= 760 ? 'assets/video/hero-720.mp4' : 'assets/video/hero-1080.mp4';
 
   /* ======================================================================
      LOADER con avanzamento reale: modello 3D + HDRI + video + font
@@ -72,12 +71,9 @@ function boot() {
   const target = () => Object.keys(W).reduce((a, k) => a + W[k] * got[k], 0) * 100;
   const mark = (k, v) => { got[k] = Math.max(got[k], Math.min(1, v)); };
   document.fonts.ready.then(() => mark('fonts', 1));
-  const vidProg = () => { if (hv.readyState >= 4) return mark('video', 1); const d = hv.duration; if (d && hv.buffered.length) mark('video', hv.buffered.end(hv.buffered.length - 1) / d); };
-  ['progress', 'loadeddata', 'canplay', 'canplaythrough', 'durationchange'].forEach((e) => hv.addEventListener(e, vidProg));
-  hv.addEventListener('canplaythrough', () => mark('video', 1));
-  hv.addEventListener('error', () => mark('video', 1));
-  setTimeout(() => mark('video', 1), 9000); // iOS in risparmio energetico può non precaricare
-  if (reduce) { hv.removeAttribute('autoplay'); hv.pause(); mark('video', 1); }
+  const imgDone = () => mark('video', 1);
+  if (hv.complete && hv.naturalWidth) imgDone(); else { hv.addEventListener('load', imgDone); hv.addEventListener('error', imgDone); }
+  setTimeout(imgDone, 9000);
 
   const pctEl = $('pct'), lineEl = $('ldLine'), subEl = $('ldSub');
   const subs = [[0, 'Carico il modello 3D'], [55, 'Studio le luci'], [85, 'Accendo i fari'], [99, 'Pronto']];
@@ -132,9 +128,11 @@ function boot() {
   if (splitMega) gsap.set(splitMega.chars, { yPercent: 118, rotate: 5, transformOrigin: '0% 100%' });
   gsap.set(hv, { scale: 1.3 });
 
+  /* deriva lenta tipo «camera operator» sull'immagine hero */
+  function heroDrift() { gsap.to(hv, { scale: innerWidth<=760 ? 1.05 : 1.12, xPercent: -1.2, duration: 18, ease: 'sine.inOut', yoyo: true, repeat: -1 }); }
+
   function intro() {
-    const tl = gsap.timeline({ onComplete: () => { introDone = true; $('loader').remove(); lenis?.start(); document.body.classList.remove('locked'); ST.refresh(); if (!hv.paused || reduce) return; hv.play().catch(() => {}); } });
-    if (!reduce) hv.play?.().catch(() => {});
+    const tl = gsap.timeline({ onComplete: () => { introDone = true; $('loader').remove(); lenis?.start(); document.body.classList.remove('locked'); ST.refresh(); if (!reduce) heroDrift(); } });
     $('loader').querySelector('.ld-ui').style.mixBlendMode = 'normal';
     tl.to(lineEl, { boxShadow: '0 0 60px 8px rgba(255,255,255,.9)', duration: 0.35, ease: 'power2.out' })
       .to('.ld-ui', { opacity: 0, duration: 0.4, ease: 'power2.in' }, '<')
