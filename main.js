@@ -46,10 +46,10 @@ function boot() {
   gsap.ticker.lagSmoothing(0);
 
   /* ---------- scroll fluido: Lenis nello stesso ticker di GSAP ---------- */
-  let lenis = null;
+  let lenis = null, audio = null;
   if (Lenis && !reduce) {
-    lenis = new Lenis({ lerp: 0.09, smoothWheel: true, wheelMultiplier: 0.95 });
-    lenis.on('scroll', ST.update);
+    lenis = new Lenis({ lerp: 0.078, smoothWheel: true, wheelMultiplier: 0.9 });
+    lenis.on('scroll', (e) => { ST.update(); audio?.scroll(e.velocity); });
     gsap.ticker.add((t) => lenis.raf(t * 1000));
     lenis.stop();
   }
@@ -59,6 +59,17 @@ function boot() {
     if (lenis) lenis.scrollTo(el, { duration: 1.6, easing: (x) => 1 - Math.pow(1 - x, 4), offset: 0, ...opts });
     else el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
   };
+
+
+  /* ---------- suono motore (opzionale, si attiva con un tocco) ---------- */
+  const sndBtn = $('snd');
+  if (sndBtn) sndBtn.addEventListener('click', async () => {
+    if (!audio) { const { createEngineAudio } = await import('./audio.js'); audio = createEngineAudio({ gsap }); }
+    const turnOn = !audio.on; sndBtn.setAttribute('aria-pressed', String(turnOn));
+    sndBtn.querySelector('b').textContent = turnOn ? 'on' : 'off'; sndBtn.setAttribute('aria-label', turnOn ? 'Disattiva il suono del motore' : 'Attiva il suono del motore');
+    if (turnOn) { const ok = await audio.enable(); if (!ok) { sndBtn.setAttribute('aria-pressed', 'false'); sndBtn.querySelector('b').textContent = 'off'; } } else audio.disable();
+  });
+  document.addEventListener('visibilitychange', () => audio?.pauseHidden(document.hidden));
 
   /* ---------- hero 4K (immagine Higgsfield) ---------- */
   const hv = $('heroVideo');
@@ -131,6 +142,8 @@ function boot() {
 
   /* deriva lenta tipo «camera operator» sull'immagine hero */
   let clipOn = false;
+  /* la clip hero si ferma quando non si vede: meno lavoro mentre si scorre */
+  if (clip && 'IntersectionObserver' in window) new IntersectionObserver(([e]) => { if (!clipOn) return; e.isIntersecting ? clip.play().catch(() => {}) : clip.pause(); }).observe($('top'));
   /* clip Higgsfield: parte dopo l'intro e sfuma sopra il 4K; se non parte resta la deriva lenta */
   function heroClip() {
     if (reduce) return;
@@ -242,7 +255,7 @@ function boot() {
     const needle = $('needle'), num = $('revNum');
     const set = (p) => { const k = clamp01((p - 0.06) / 0.78), rpm = 9000 * k, jit = p > 0.9 && !reduce ? Math.sin(p * 900) * 0.8 : 0; gsap.set(needle, { rotation: deg(rpm) + jit, svgOrigin: '200 200' }); fill.style.strokeDashoffset = L * (1 - k); num.textContent = thou(rpm); };
     set(reduce ? 1 : 0);
-    ST.create({ trigger: '#contagiri', start: 'top top', end: 'bottom bottom', scrub: true, onUpdate: (s) => set(s.progress) });
+    ST.create({ trigger: '#contagiri', start: 'top top', end: 'bottom bottom', scrub: true, onUpdate: (s) => { set(s.progress); const k = clamp01((s.progress - 0.06) / 0.78); s.progress > 0 && s.progress < 1 ? audio?.gauge(900 + 8100 * k) : audio?.gaugeOff(); }, onLeave: () => audio?.gaugeOff(), onLeaveBack: () => audio?.gaugeOff() });
   }
 
   /* barre di accelerazione */
