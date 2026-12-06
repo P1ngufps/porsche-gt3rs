@@ -1,1 +1,0 @@
-Metti qui le tue foto (1.jpg ... 6.jpg). La sezione Galleria compare da sola quando almeno una foto esiste.

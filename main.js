@@ -54,7 +54,7 @@ track.addEventListener('keydown', e => { if (e.key === 'ArrowRight') stepGal(1);
 function makeRenderer(el) {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   r.setPixelRatio(Math.min(devicePixelRatio, 2));
-  r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;
+  r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = el.id === 'camsCanvas' ? 0.82 : 0.95;
   r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
   el.appendChild(r.domElement);
   return r;
