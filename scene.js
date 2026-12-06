@@ -32,7 +32,9 @@ const ORBIT = { a0: 0.38, y: 1.7 };
 
 export async function createScene({ camsEl, studioEl, onProgress = () => {}, reduce = false }) {
   const mobile = matchMedia('(max-width: 760px)').matches || matchMedia('(pointer: coarse)').matches;
-  const MAXDPR = mobile ? 1.5 : 2;
+  // fascia alta (iPhone Pro, desktop): risoluzione piena + riflessi; la qualità adattiva scala giù se i frame calano
+  const hiTier = !mobile || (devicePixelRatio >= 3 && Math.min(screen.width, screen.height) >= 390);
+  const MAXDPR = hiTier ? 2 : 1.5;
   let dpr = Math.min(devicePixelRatio || 1, MAXDPR);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -130,7 +132,8 @@ export async function createScene({ camsEl, studioEl, onProgress = () => {}, red
   const floor = new THREE.Mesh(new THREE.CircleGeometry(13, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x050607, transparent: true, opacity: 0.86, alphaMap: floorTex, depthWrite: false }));
   floor.position.y = -0.002; floor.renderOrder = 2; scene.add(floor);
   const mirror = new THREE.Group();
-  if (!mobile) { mirror.add(root.clone(true)); mirror.scale.y = -1; scene.add(mirror); }
+  let mirrorOn = hiTier;
+  if (mirrorOn) { mirror.add(root.clone(true)); mirror.scale.y = -1; scene.add(mirror); }
 
   await yieldMain();
   /* ---------- ombra a contatto morbida: calcolata UNA volta (la macchina è ferma) ---------- */
@@ -158,7 +161,7 @@ export async function createScene({ camsEl, studioEl, onProgress = () => {}, red
   })();
 
   /* luci della scena (l'HDRI fa quasi tutto): un tocco di luce principale e un contro-taglio */
-  const key = new THREE.DirectionalLight(0xffffff, 0.9); key.position.set(4, 6, 5); scene.add(key);
+  const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(4, 6, 5); scene.add(key);
   const rim = new THREE.DirectionalLight(0xaec4ff, 1.1); rim.position.set(-6, 3, -5); scene.add(rim);
 
   /* ---------- modalità e dimensionamento ---------- */
@@ -170,7 +173,7 @@ export async function createScene({ camsEl, studioEl, onProgress = () => {}, red
     W = w; H = h; renderer.setSize(w, h, false);
     if (!studioInit && mode === 'studio') { studioInit = true; const d = w < 700 ? 8.4 : w / h < 1.5 ? 7.6 : 6.5; studioCam.position.set(-0.69 * d, 0.23 * d, 0.67 * d); }
     const narrow = w < 700;
-    for (const c of [camsCam, studioCam]) { c.aspect = w / h; c.fov = narrow ? 44 : (w / h < 1.2 ? 38 : 32); c.updateProjectionMatrix(); }
+    for (const c of [camsCam, studioCam]) { c.aspect = w / h; c.fov = narrow ? 44 : (w / h < 1.2 ? 38 : 32); c.userData.base = c.fov; c.updateProjectionMatrix(); }
     shots = narrow || w / h < 0.9 ? SHOTS_M : SHOTS_D; buildPaths();
     needsRender = true;
   }
@@ -179,7 +182,7 @@ export async function createScene({ camsEl, studioEl, onProgress = () => {}, red
     if (canvas.parentElement !== el) el.prepend(canvas);
     host = el;
     controls.enabled = m === 'studio';
-    mirror.visible = m === 'cams' && !mobile;
+    mirror.visible = m === 'cams' && mirrorOn;
     floor.visible = m === 'cams';
     shadow.material.opacity = m === 'cams' ? 0.95 : 0.7;
     rim.intensity = m === 'cams' ? 1.1 : 0.5;
@@ -236,6 +239,8 @@ export async function createScene({ camsEl, studioEl, onProgress = () => {}, red
   }
 
   /* ---------- render: chiamato dal ticker GSAP, solo se una sezione è visibile ---------- */
+  let vel = 0, velTarget = 0;
+  function setVelocity(v) { velTarget = v; }
   let slow = 0, frames = 0, last = 0, t0 = performance.now();
   function render(time, dt) {
     if (!mode) return;
@@ -246,14 +251,23 @@ export async function createScene({ camsEl, studioEl, onProgress = () => {}, red
       if (!reduce) camsCam.position.y += Math.sin(time * 0.5) * 0.0015;
       camsCam.lookAt(lookAt);
       lamps(camP);
+      // luce che scorre sulla carrozzeria mentre la camera si muove
+      const a = camP * Math.PI * 2.4; key.position.set(Math.cos(a) * 6, 4.5, Math.sin(a) * 6);
+      vel += (velTarget - vel) * (1 - Math.exp(-dt * 6));
+      const fovBase = camsCam.userData.base || camsCam.fov; camsCam.userData.base = fovBase;
+      const f = fovBase - Math.min(4, Math.abs(vel) * 0.0035); if (Math.abs(camsCam.fov - f) > 0.01) { camsCam.fov = f; camsCam.updateProjectionMatrix(); }
     } else { controls.update(); }
     renderer.render(scene, activeCam());
     // qualità adattiva: se i frame sono lenti scende la risoluzione (mai sotto 1)
-    if (dt > 0.026) slow++; else slow = Math.max(0, slow - 1);
-    if (++frames > 40 && slow > 22 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); renderer.setPixelRatio(dpr); fit(); slow = 0; frames = 0; }
+    if (dt > 0.021) slow++; else slow = Math.max(0, slow - 1);
+    if (++frames > 40 && slow > 20) {
+      slow = 0; frames = 0;
+      if (mirrorOn && mode === 'cams') { mirrorOn = false; mirror.visible = false; }   // 1° passo: via i riflessi
+      else if (dpr > 1.25) { dpr = Math.max(1, dpr - 0.25); renderer.setPixelRatio(dpr); fit(); }   // 2° passo: meno pixel
+    }
   }
   // primo frame subito, così nessun lampo vuoto
   camsCam.position.set(...shots[0].p); lookAt.set(...shots[0].t);
 
-  return { setMode, setProgress, setPaint, render, currentShot, get mobile() { return mobile; }, shotCount: N, canvas, renderer };
+  return { setMode, setProgress, setVelocity, setPaint, render, currentShot, get mobile() { return mobile; }, shotCount: N, canvas, renderer };
 }
