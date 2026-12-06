@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>911 GT3 RS Gesso</title>
-<meta name="description" content="Tributo non ufficiale alla 911 GT3 RS (992) in grigio gesso: prestazioni, aerodinamica e modello 3D interattivo.">
+<title>911 GT3 RS — Alessio Nichetti</title>
+<meta name="description" content="911 GT3 RS grigio ghiaccio: un progetto web di Alessio Nichetti con modello 3D reale, camere cinematografiche e prestazioni.">
+<meta name="author" content="Alessio Nichetti">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
@@ -12,38 +13,53 @@
 </head>
 <body>
 
-<div class="loader" id="loader"><span class="line"></span><span class="lt">911 GT3 RS</span></div>
+<div class="loader" id="loader">
+  <span class="line"></span>
+  <span class="lt">911 GT3 RS</span>
+  <span class="pct" id="pct">0%</span>
+</div>
 
 <header class="nav">
-  <a class="brand" href="#top">PORSCHE <i>—</i> 911</a>
+  <a class="brand" href="#top">911 <i>—</i> GT3 RS</a>
   <nav>
+    <a href="#silhouette">Linea</a>
     <a href="#prestazioni">Prestazioni</a>
-    <a href="#studio">Studio 3D</a>
-    <a href="#aero">Aero</a>
-    <a href="#interni">Interni</a>
+    <a href="#camere">3D</a>
+    <a href="#dettagli">Dettagli</a>
+    <a href="#colori">Colori</a>
   </nav>
+  <span class="by">by Alessio Nichetti</span>
 </header>
 
-<!-- HERO -->
+<!-- HERO VIDEO -->
 <section class="hero" id="top">
-  <div class="hero-canvas" id="heroCanvas"></div>
+  <video class="hero-video" id="heroVideo" muted loop playsinline autoplay preload="auto"></video>
+  <div class="hero-shade"></div>
   <div class="hero-copy">
-    <p class="kicker">992 · Weissach · Gesso</p>
+    <p class="kicker light">992 · Weissach · Grigio ghiaccio</p>
     <h1 class="mega" id="mega"><span>9</span><span>1</span><span>1</span>&nbsp;<span>G</span><span>T</span><span>3</span>&nbsp;<span>R</span><span>S</span></h1>
   </div>
   <div class="hero-foot">
-    <span>Scorri</span>
-    <span class="hero-stat"><b>525</b> CV &nbsp;·&nbsp; <b>9.000</b> giri &nbsp;·&nbsp; <b>3,2</b> s</span>
+    <span>Scorri per entrare</span>
+    <span><b>525</b> CV · <b>9.000</b> giri · <b>3,2</b> s</span>
+  </div>
+</section>
+
+<!-- SILHOUETTE: overhead photo + sliding band -->
+<section class="silhouette" id="silhouette">
+  <div class="sil-sticky">
+    <img class="sil-img" id="silImg" alt="911 GT3 RS vista dall'alto">
+    <div class="sil-band" id="silBand"><span>Una silhouette.</span><span>Sessant'anni di forma.</span><span>Riconoscibile da lontano.</span></div>
   </div>
 </section>
 
 <!-- MANIFESTO -->
 <section class="manifesto dark">
-  <p class="reveal-words" id="manifesto">Motore dietro. Sei cilindri boxer, aspirato, quattro litri. Un'ala più alta del tetto e una linea che il mondo riconosce da lontano. Non è nata per piacere a tutti. È nata per girare più forte.</p>
+  <p class="reveal-words" id="manifesto">Motore dietro, fari rotondi e una linea del tetto che il mondo riconosce da lontano. Sei cilindri boxer, aspirato, quattro litri, novemila giri. Non è nata per piacere a tutti. È nata per girare più forte.</p>
 </section>
 
 <div class="marquee dark" aria-hidden="true"><div class="track">
-  <span>Zuffenhausen</span><span>Nürburgring</span><span>Weissach</span><span>Flacht</span><span>Zuffenhausen</span><span>Nürburgring</span><span>Weissach</span><span>Flacht</span>
+  <span>Nürburgring</span><span>Zuffenhausen</span><span>Weissach</span><span>Flacht</span><span>Nürburgring</span><span>Zuffenhausen</span><span>Weissach</span><span>Flacht</span>
 </div></div>
 
 <!-- PRESTAZIONI -->
@@ -52,7 +68,7 @@
     <p class="kicker">Prestazioni</p>
     <h2>Fatta per la pista.<br>Ammessa su strada.</h2>
   </div>
-  <div class="stats" id="stats">
+  <div class="stats">
     <div class="stat"><b data-to="525">0</b><small>CV a 8.500 giri</small></div>
     <div class="stat"><b data-to="465">0</b><small>Nm di coppia</small></div>
     <div class="stat"><b data-to="3.2" data-dec="1">0</b><small>s da 0 a 100 km/h</small></div>
@@ -60,13 +76,11 @@
     <div class="stat"><b data-to="9000" data-sep="1">0</b><small>giri al limitatore</small></div>
     <div class="stat"><b data-to="860">0</b><small>kg di deportanza a 285 km/h</small></div>
   </div>
-
   <div class="rev">
-    <div class="rev-top"><span>Contagiri</span><span id="revNum">0</span></div>
+    <div class="rev-top"><span>Contagiri</span><span id="revNum">0 giri/min</span></div>
     <div class="rev-bar"><i id="revFill"></i><em style="left:88.9%"></em></div>
     <div class="rev-scale"><span>0</span><span>3</span><span>6</span><span>8,5</span><span>9</span></div>
   </div>
-
   <div class="accel">
     <h3>Accelerazione</h3>
     <div class="arow"><span>0–100 km/h</span><div class="abar"><i style="--w:30.2%"></i></div><b>3,2 s</b></div>
@@ -75,19 +89,44 @@
   </div>
 </section>
 
-<!-- STUDIO 3D -->
-<section class="studio" id="studio" style="--tint:#b8b2a5">
+<!-- 3D CAMERAS (pinned, scroll-driven) -->
+<section class="cams" id="camere">
+  <div class="cams-sticky">
+    <div class="cams-canvas" id="camsCanvas"></div>
+    <div class="cams-ui">
+      <p class="kicker">Modello 3D · <span id="camIdx">01</span> / 06</p>
+      <h2 id="camTitle">Il muso.</h2>
+      <p id="camText">Fari a quattro punti, radiatore centrale e sfoghi sul cofano in carbonio con i filetti rossi.</p>
+    </div>
+    <div class="cams-dots" id="camDots"></div>
+    <div class="cams-progress"><i id="camProg"></i></div>
+    <div class="cams-loading" id="camsLoading">Carico il modello 3D…</div>
+  </div>
+</section>
+
+<!-- DETTAGLI: horizontal gallery -->
+<section class="details dark" id="dettagli">
+  <div class="det-head">
+    <p class="kicker">Dettagli</p>
+    <h2>Ogni pezzo<br>ha un lavoro.</h2>
+  </div>
+  <div class="det-track" id="detTrack"></div>
+  <div class="det-nav"><button id="detPrev" aria-label="Precedente">←</button><button id="detNext" aria-label="Successiva">→</button></div>
+</section>
+
+<!-- COLORI (3D studio) -->
+<section class="studio" id="colori" style="--tint:#7d8a96">
   <div class="studio-head">
-    <p class="kicker">Studio 3D</p>
+    <p class="kicker">Configuratore</p>
     <h2>Dieci colori.<br>Un solo DNA.</h2>
-    <p class="hint">Trascina per girarla, pizzica o usa la rotella per lo zoom.</p>
+    <p class="hint">Trascina per girarla, pizzica per lo zoom. Cambia colore: si ricolora solo la carrozzeria.</p>
   </div>
   <div class="studio-stage">
-    <div class="ghost" id="ghost">GT3 RS</div>
+    <div class="ghost">GT3 RS</div>
     <div class="studio-canvas" id="studioCanvas"></div>
   </div>
   <div class="studio-bar">
-    <div class="studio-name"><h3>911 GT3 RS</h3><p id="colorName">Gesso · Pacchetto Weissach</p></div>
+    <div class="studio-name"><h3>911 GT3 RS</h3><p id="colorName">Ice Grey · Grigio ghiaccio</p></div>
     <div class="swatches" id="swatches"></div>
     <div class="studio-specs"><span><b>525</b> CV</span><span><b>3,2</b> s</span><span><b>296</b> km/h</span></div>
   </div>
@@ -98,25 +137,10 @@
   <div class="aero-copy">
     <p class="kicker">Aerodinamica</p>
     <h2>Il doppio della spinta.<br>Il triplo della GT3.</h2>
-    <p>Ala posteriore a collo di cigno con DRS, radiatore centrale al posto del bagagliaio anteriore, sfoghi sui passaruota e bracci delle sospensioni a profilo di goccia. Rispetto alla 991.2 la deportanza raddoppia; rispetto all'attuale 911 GT3 triplica.</p>
+    <p>Ala a collo di cigno con DRS, radiatore centrale al posto del bagagliaio anteriore, sfoghi sui passaruota e bracci delle sospensioni a profilo di goccia. Rispetto alla 991.2 la deportanza raddoppia; rispetto all'attuale 911 GT3 triplica.</p>
   </div>
   <div class="aero-fig">
-    <svg viewBox="0 0 600 300" role="img" aria-label="Deportanza: 409 kg a 200 km/h, 860 kg a 285 km/h">
-      <defs><linearGradient id="fl" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
-      <g class="flow" fill="none" stroke="url(#fl)" stroke-width="1.2">
-        <path d="M0 90 C150 90 200 60 300 58 S470 40 600 70"/>
-        <path d="M0 115 C150 115 220 88 320 84 S480 70 600 98"/>
-        <path d="M0 140 C160 140 240 116 340 114 S490 112 600 130"/>
-        <path d="M0 200 C200 205 380 210 600 205"/>
-      </g>
-      <path d="M70 215 L95 180 Q150 165 210 160 L265 120 Q330 92 395 112 L470 150 L520 165 L530 205 Q520 215 500 215 Z" fill="#b8b2a5"/>
-      <path d="M275 124 Q330 100 385 116 L420 148 L300 150 Z" fill="#141414"/>
-      <path d="M455 100 L540 92 L542 100 L457 108 Z" fill="#eee"/><path d="M480 106 L470 150 M515 103 L505 158" stroke="#eee" stroke-width="3"/>
-      <circle cx="150" cy="215" r="30" fill="#141414"/><circle cx="150" cy="215" r="18" fill="#8c6a45"/>
-      <circle cx="445" cy="215" r="32" fill="#141414"/><circle cx="445" cy="215" r="19" fill="#8c6a45"/>
-      <g class="arrows" stroke="#fff" stroke-width="2"><path d="M498 40 V82 M492 74 L498 84 L504 74"/><path d="M200 70 V140 M194 132 L200 142 L206 132" opacity=".6"/></g>
-      <line x1="20" y1="248" x2="580" y2="248" stroke="#fff" stroke-opacity=".25"/>
-    </svg>
+    <img id="aeroImg" alt="911 GT3 RS di profilo">
     <div class="aero-nums">
       <div><b>409 kg</b><span>a 200 km/h</span></div>
       <div><b>860 kg</b><span>a 285 km/h</span></div>
@@ -126,27 +150,21 @@
 
 <!-- INTERNI -->
 <section class="interior" id="interni">
-  <div class="tartan" aria-hidden="true"></div>
+  <div class="int-photo"><img id="intImg" alt="Abitacolo con sedili a quadri"></div>
   <div class="int-copy">
     <p class="kicker">Abitacolo</p>
     <h2>Carbonio fuori.<br>Quadri dentro.</h2>
-    <p>Sedili a guscio in carbonio con inserti in tessuto a quadri, roll-bar, volante in Race-Tex e i comandi per regolare differenziale, ammortizzatori e DRS direttamente sulla corona, come in gara. Il pacchetto Weissach aggiunge cofano, tetto e ala in carbonio a vista.</p>
+    <p>Sedili a guscio in carbonio con inserti a quadri, roll-bar e i comandi per differenziale, ammortizzatori e DRS direttamente sul volante, come in gara.</p>
     <ul class="facts">
       <li><span>Trazione</span><b>Posteriore</b></li>
       <li><span>Cambio</span><b>PDK 7 marce</b></li>
       <li><span>Cilindrata</span><b>3.996 cm³</b></li>
-      <li><span>Freni anteriori</span><b>Monoblocco 6 pistoni, 408 mm</b></li>
+      <li><span>Freni anteriori</span><b>6 pistoni, 408 mm</b></li>
     </ul>
   </div>
 </section>
 
-<!-- GALLERIA (foto proprie in assets/foto/1.jpg ... 6.jpg) -->
-<section class="gallery dark" id="galleria" hidden>
-  <p class="kicker">Galleria</p>
-  <div class="gal-track" id="galTrack"></div>
-</section>
-
-<!-- CONFIGURAZIONI -->
+<!-- TINTE -->
 <section class="lineup" id="modelli">
   <p class="kicker">Configurazioni</p>
   <h2>Tutte le tinte</h2>
@@ -156,14 +174,14 @@
 <!-- CTA -->
 <section class="cta dark">
   <h2>La tua prossima curva<br>comincia qui.</h2>
-  <a class="btn" href="#studio">Torna allo studio 3D</a>
+  <a class="btn" href="#camere">Rivedi il modello 3D</a>
 </section>
 
 <footer class="foot dark">
   <div class="foot-mark">GT3 RS</div>
   <div class="foot-row">
-    <p>Progetto fan non ufficiale, a scopo dimostrativo. Non affiliato a Dr. Ing. h.c. F. Porsche AG. Porsche, 911 e GT3 RS sono marchi dei rispettivi proprietari. Dati tecnici: scheda ufficiale 911 GT3 RS (992), modello europeo.</p>
-    <p>Consumo combinato WLTP 13,2 l/100 km · CO₂ 299 g/km</p>
+    <p class="credit">Design e sviluppo: <b>Alessio Nichetti</b></p>
+    <p>Progetto dimostrativo, non affiliato a Dr. Ing. h.c. F. Porsche AG. Porsche, 911 e GT3 RS sono marchi dei rispettivi proprietari. Immagini, video e modello 3D generati con IA. Dati tecnici: scheda ufficiale 911 GT3 RS (992), modello europeo. Consumo combinato WLTP 13,2 l/100 km · CO₂ 299 g/km.</p>
   </div>
 </footer>
 
@@ -173,6 +191,7 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
+<script src="media.js"></script>
 <script type="module" src="main.js"></script>
 </body>
 </html>
