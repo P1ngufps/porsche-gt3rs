@@ -10,7 +10,7 @@ const thou = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const root = document.documentElement;
 
 const COLORS = [
-  { n: 'Ice Grey', it: 'Grigio ghiaccio · come quella del video', c: '#7f8c99', bg: '#7d8a96' },
+  { n: 'Ice Grey', it: 'Grigio ghiaccio · come quella dell’apertura', c: '#7f8c99', bg: '#7d8a96' },
   { n: 'Guards Red', it: 'Rosso Indiano', c: '#b5121b', bg: '#8a1c1f' },
   { n: 'Shark Blue', it: 'Blu Squalo', c: '#1d4fa3', bg: '#2a4c8a' },
   { n: 'Python Green', it: 'Verde Python', c: '#62b32a', bg: '#4e8a2a' },
