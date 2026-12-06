@@ -69,10 +69,13 @@
 
 <!-- HERO -->
 <section class="hero" id="top">
+  <div class="hero-video" id="heroVideo">
   <picture>
     <source type="image/avif" srcset="assets/img/hero-800.avif 800w, assets/img/hero-1600.avif 1600w, assets/img/hero-2560.avif 2560w, assets/img/hero-3840.avif 3840w" sizes="100vw">
-    <img class="hero-video" id="heroVideo" src="assets/img/hero-1600.webp" srcset="assets/img/hero-800.webp 800w, assets/img/hero-1600.webp 1600w, assets/img/hero-2560.webp 2560w, assets/img/hero-3840.webp 3840w" sizes="100vw" width="3840" height="2160" alt="" aria-hidden="true" fetchpriority="high" decoding="async">
+    <img class="hero-img" id="heroImg" src="assets/img/hero-1600.webp" srcset="assets/img/hero-800.webp 800w, assets/img/hero-1600.webp 1600w, assets/img/hero-2560.webp 2560w, assets/img/hero-3840.webp 3840w" sizes="100vw" width="3840" height="2160" alt="" aria-hidden="true" fetchpriority="high" decoding="async">
   </picture>
+  <video class="hero-clip" id="heroClip" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+  </div>
   <div class="hero-shade"></div>
   <div class="hero-copy">
     <p class="kicker light" data-fade>992 · Grigio ghiaccio · Livrea rossa e nera</p>

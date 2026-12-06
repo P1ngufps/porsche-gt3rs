@@ -71,8 +71,9 @@ function boot() {
   const target = () => Object.keys(W).reduce((a, k) => a + W[k] * got[k], 0) * 100;
   const mark = (k, v) => { got[k] = Math.max(got[k], Math.min(1, v)); };
   document.fonts.ready.then(() => mark('fonts', 1));
+  const himg = $('heroImg'), clip = $('heroClip');
   const imgDone = () => mark('video', 1);
-  if (hv.complete && hv.naturalWidth) imgDone(); else { hv.addEventListener('load', imgDone); hv.addEventListener('error', imgDone); }
+  if (himg.complete && himg.naturalWidth) imgDone(); else { himg.addEventListener('load', imgDone); himg.addEventListener('error', imgDone); }
   setTimeout(imgDone, 9000);
 
   const pctEl = $('pct'), lineEl = $('ldLine'), subEl = $('ldSub');
@@ -129,10 +130,20 @@ function boot() {
   gsap.set(hv, { scale: 1.3 });
 
   /* deriva lenta tipo «camera operator» sull'immagine hero */
+  let clipOn = false;
+  /* clip Higgsfield: parte dopo l'intro e sfuma sopra il 4K; se non parte resta la deriva lenta */
+  function heroClip() {
+    if (reduce) return;
+    if (navigator.connection && navigator.connection.saveData) return heroDrift();
+    clip.src = innerWidth <= 760 ? 'assets/video/hero-720.mp4' : 'assets/video/hero-1080.mp4';
+    clip.addEventListener('playing', () => { clipOn = true; clip.classList.add('on'); }, { once: true });
+    clip.play().catch(() => {});
+    setTimeout(() => { if (!clipOn) heroDrift(); }, 3500);
+  }
   function heroDrift() { gsap.to(hv, { scale: innerWidth<=760 ? 1.05 : 1.12, xPercent: -1.2, duration: 18, ease: 'sine.inOut', yoyo: true, repeat: -1 }); }
 
   function intro() {
-    const tl = gsap.timeline({ onComplete: () => { introDone = true; $('loader').remove(); lenis?.start(); document.body.classList.remove('locked'); ST.refresh(); if (!reduce) heroDrift(); } });
+    const tl = gsap.timeline({ onComplete: () => { introDone = true; $('loader').remove(); lenis?.start(); document.body.classList.remove('locked'); ST.refresh(); heroClip(); } });
     $('loader').querySelector('.ld-ui').style.mixBlendMode = 'normal';
     tl.to(lineEl, { boxShadow: '0 0 60px 8px rgba(255,255,255,.9)', duration: 0.35, ease: 'power2.out' })
       .to('.ld-ui', { opacity: 0, duration: 0.4, ease: 'power2.in' }, '<')
