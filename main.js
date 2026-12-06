@@ -2,14 +2,15 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 /* ---------- media (Higgsfield CDN) ---------- */
 const CDN = 'https://d2ol7oe51mr4n9.cloudfront.net/user_2xbm1Su5fGD14F3ABtJNFxXYriX/';
 const MEDIA = window.GT3_MEDIA || {};
-const url = (k) => MEDIA[k] ? (MEDIA[k].startsWith('http') ? MEDIA[k] : CDN + MEDIA[k]) : '';
+const url = (k) => MEDIA[k] ? (/^(https?:|assets\/)/.test(MEDIA[k]) ? MEDIA[k] : CDN + MEDIA[k]) : '';
 
 const COLORS = [
-  { n: 'Ice Grey', it: 'Grigio ghiaccio · come quella del video', c: '#7d8a96', bg: '#7d8a96', base: true },
+  { n: 'Ice Grey', it: 'Grigio ghiaccio · come quella del video', c: '#7f8c99', bg: '#7d8a96' },
   { n: 'Guards Red', it: 'Rosso Indiano', c: '#b5121b', bg: '#7a1a1a' },
   { n: 'Shark Blue', it: 'Blu Squalo', c: '#1d4fa3', bg: '#24407a' },
   { n: 'Python Green', it: 'Verde Python', c: '#62b32a', bg: '#4e7a2a' },
@@ -21,11 +22,11 @@ const COLORS = [
   { n: 'Black', it: 'Nero', c: '#141414', bg: '#3a3a3a' },
 ];
 const SHOTS = [
-  { t: 'Il muso.', p: 'Fari a quattro punti, radiatore centrale e cofano nero con le due strisce rosse.', pos: [5.4, 0.7, 2.0], tgt: [1.0, 0.45, 0] },
+  { t: 'Il muso.', p: 'Fari a quattro punti, radiatore centrale e cofano in carbonio con le prese d\'aria.', pos: [5.4, 0.7, 2.0], tgt: [1.0, 0.45, 0] },
   { t: 'Il profilo.', p: 'Passaruota allargati, prese sulle portiere e la linea del tetto che scende verso il motore.', pos: [0.2, 0.9, 7.8], tgt: [0, 0.55, 0] },
   { t: 'Le ruote.', p: 'Cerchi forgiati con dado centrale e pinze gialle in ceramica. 408 mm davanti.', pos: [2.7, 0.45, 2.9], tgt: [1.35, 0.35, 0.7] },
   { t: "L'ala.", p: 'Collo di cigno con DRS: si apre in rettilineo, si chiude in frenata.', pos: [-4.6, 2.5, 2.6], tgt: [-1.5, 1.0, 0] },
-  { t: "Dall'alto.", p: 'Carreggiate larghe, abitacolo stretto. La forma di sempre, tirata al limite.', pos: [0.6, 9.0, 0.4], tgt: [0, 0, 0] },
+  { t: "Dall'alto.", p: 'Carreggiate larghe, abitacolo stretto. La forma di sempre, tirata al limite.', pos: [0.6, 11.0, 0.4], tgt: [0, 0, 0] },
   { t: 'Il giro.', p: 'Un giro completo intorno alla macchina, alla luce dello studio.', pos: null, tgt: [0, 0.5, 0] },
 ];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -74,36 +75,18 @@ function makeScene(r, dark) {
 }
 
 /* body-colour swap: replaces only texels close to the original paint colour */
-const paint = { ref: new THREE.Color('#7d8a96'), target: new THREE.Color('#7d8a96'), mats: [] };
-function patchPaint(mat) {
-  mat.userData.uRef = { value: paint.ref }; mat.userData.uTarget = { value: paint.target }; mat.userData.uOn = { value: 0 };
-  mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uRef = mat.userData.uRef; sh.uniforms.uTarget = mat.userData.uTarget; sh.uniforms.uOn = mat.userData.uOn;
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRef; uniform vec3 uTarget; uniform float uOn;')
-      .replace('#include <map_fragment>', `#include <map_fragment>
-        if (uOn > 0.5) {
-          vec3 c = diffuseColor.rgb; float l = dot(c, vec3(.2126,.7152,.0722)); float lr = dot(uRef, vec3(.2126,.7152,.0722));
-          vec3 ch = c / max(l, 1e-3); vec3 chr = uRef / max(lr, 1e-3);
-          float m = (1.0 - smoothstep(0.10, 0.28, distance(ch, chr))) * smoothstep(lr * 0.25, lr * 0.5, l) * (1.0 - smoothstep(lr * 2.6, lr * 3.4, l));
-          vec3 t = uTarget * (l / max(lr, 1e-3));
-          diffuseColor.rgb = mix(c, t, m);
-        }`);
-  };
-  paint.mats.push(mat);
-}
-function sampleRef(tex) {
-  try {
-    const img = tex.image, cv = document.createElement('canvas'), S = 128; cv.width = cv.height = S;
-    const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, S, S);
-    const d = cx.getImageData(0, 0, S, S).data, bins = new Map();
-    for (let i = 0; i < d.length; i += 4) {
-      const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-      if (mx < 60 || mx > 225 || mx - mn > 70) continue;
-      const k = (r >> 4) + ',' + (g >> 4) + ',' + (b >> 4); bins.set(k, (bins.get(k) || 0) + 1);
-    }
-    const best = [...bins.entries()].sort((a, b) => b[1] - a[1])[0];
-    if (best) { const [r, g, b] = best[0].split(',').map(v => (+v * 16 + 8) / 255); paint.ref.setRGB(r, g, b, THREE.SRGBColorSpace); paint.target.copy(paint.ref); }
-  } catch (e) { /* tainted canvas: keep default */ }
+const paintMats = [];
+function prepMaterials(root) {
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    o.castShadow = true; o.receiveShadow = false;
+    const m = o.material, n = (m.name || '').toLowerCase();
+    m.envMapIntensity = 1.15;
+    if (n.includes('carpaint')) { m.color.set(COLORS[0].c); m.metalness = 0.45; m.roughness = 0.28; paintMats.push(m); }
+    else if (n.includes('glass')) { m.transparent = true; m.depthWrite = false; m.opacity = n.includes('black') ? 0.92 : (n.includes('int') ? 0.15 : 0.28); m.color.set('#0c0e10'); m.metalness = 0.1; m.roughness = 0.05; }
+    else if (n.includes('headlight')) { m.emissive = new THREE.Color('#dfe8ff'); m.emissiveIntensity = 0.35; }
+    else if (n.includes('brakelight') || n.includes('taillight')) { m.emissive = new THREE.Color('#ff1a28'); m.emissiveIntensity = 1.4; }
+  });
 }
 function normalize(root) {
   root.updateMatrixWorld(true);
@@ -137,8 +120,9 @@ if (webgl) {
   }
   const mgr = new THREE.LoadingManager();
   mgr.onProgress = (_, a, b) => { $('pct').textContent = Math.round((a / b) * 100) + '%'; };
-  new GLTFLoader(mgr).load(url('glb'), (g) => {
-    g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material.envMapIntensity = 1.1; if (o.material.map) { sampleRef(o.material.map); patchPaint(o.material); } } });
+  const gl = new GLTFLoader(mgr); gl.setMeshoptDecoder(MeshoptDecoder);
+  gl.load(url('glb'), (g) => {
+    prepMaterials(g.scene);
     carProto = normalize(g.scene);
     A.car = carProto; A.scene.add(A.car);
     B.car = carProto.clone(true); B.scene.add(B.car);
@@ -210,8 +194,9 @@ const vA = new THREE.Vector3(), vB = new THREE.Vector3(), tA = new THREE.Vector3
 const ease = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 function shotPos(i, local, out) {
   const s = SHOTS[i];
-  if (s.pos) return out.set(...s.pos);
-  const a = 0.35 + local * Math.PI * 2; return out.set(Math.cos(a) * 7, 1.6, Math.sin(a) * 7);
+  const k = innerWidth < 600 ? 1.5 : innerWidth < 1000 ? 1.2 : 1;
+  if (s.pos) return out.set(s.pos[0] * k, s.pos[1] * (k > 1 ? 1.15 : 1), s.pos[2] * k);
+  const a = 0.35 + local * Math.PI * 2; return out.set(Math.cos(a) * 7 * k, 1.6, Math.sin(a) * 7 * k);
 }
 function rig(t) {
   const f = camP * SHOTS.length, i = Math.min(SHOTS.length - 1, Math.floor(f)), local = f - i;
@@ -259,8 +244,7 @@ function setColor(i) {
   const [r, g, b] = [1, 3, 5].map(k => parseInt(c.bg.slice(k, k + 2), 16) / 255);
   studioSec.classList.toggle('on-dark', 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.35);
   cName.textContent = `${c.n} · ${c.it}`;
-  if (c.base) { paint.mats.forEach(m => m.userData.uOn.value = 0); }
-  else { paint.target.set(c.c); paint.mats.forEach(m => m.userData.uOn.value = 1); }
+  paintMats.forEach(m => m.color.set(c.c));
 }
 sws.addEventListener('click', e => { const b = e.target.closest('.sw'); if (b) setColor(+b.dataset.i); });
 const lu = $('luList');
