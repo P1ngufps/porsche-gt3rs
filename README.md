@@ -10,8 +10,8 @@ HTML + CSS + JS vanilla, nessuna build. GSAP 3.13 (ScrollTrigger, SplitText) + L
 ## File
 - `index.html` (generato da `index.src.html` con `node tools/build-html.mjs`: inserisce i `<picture>` AVIF/WebP responsive)
 - `style.css`, `main.js` (UI, scroll, animazioni), `scene.js` (3D)
-- `assets/`: `gt3rs.glb`, `hdr/`, `img/` (800/1600/2560/4096 px, WebP + AVIF, in B/N), `video/` (hero 1080p e 720p in B/N), `fonts/` (Michroma, Manrope in locale)
+- `assets/`: `gt3rs-stemmi.glb`, `hdr/`, `img/` (800/1600/2560/4096 px, WebP + AVIF, in B/N), `video/` (hero 1080p e 720p in B/N), `fonts/` (Michroma, Manrope in locale)
 
 ## Crediti
-Modello 3D: “Porsche GT3 RS” di Black Snow (Sketchfab), CC BY 4.0, ottimizzato e senza stemmi. HDRI: Poly Haven, CC0.
+Modello 3D: “Porsche GT3 RS” di Black Snow (Sketchfab), CC BY 4.0, ottimizzato per il web (con stemmi). HDRI: Poly Haven, CC0.
 Progetto dimostrativo, non affiliato a Dr. Ing. h.c. F. Porsche AG. Immagini e video generati con IA.
