@@ -1,0 +1,253 @@
+// Scena 3D: UN solo renderer WebGL condiviso tra sezione "camere" e configuratore.
+// Il canvas viene spostato nel contenitore della sezione visibile; si renderizza solo quando serve.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+const GLB = 'assets/gt3rs.glb';
+const HDR = 'assets/hdr/studio_small_09_1k.hdr';
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const easeIO = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+
+/* Inquadrature: [posizione, bersaglio]. Telefono = camera più larga e FOV maggiore. */
+const SHOTS_D = [
+  { p: [5.4, 0.75, 2.1], t: [1.0, 0.45, 0] },      // muso
+  { p: [0.2, 0.9, 7.6], t: [0, 0.55, 0] },         // profilo
+  { p: [2.7, 0.45, 2.9], t: [1.35, 0.35, 0.7] },   // ruote
+  { p: [-4.6, 2.5, 2.6], t: [-1.5, 1.0, 0] },      // ala
+  { p: [0.6, 11.0, 0.4], t: [0, 0, 0] },           // dall'alto
+];
+const SHOTS_M = [
+  { p: [6.6, 0.85, 2.5], t: [1.1, 0.5, 0] },
+  { p: [0.3, 1.2, 11.2], t: [0, 0.55, 0] },
+  { p: [3.9, 0.7, 4.3], t: [1.4, 0.35, 0.7] },
+  { p: [-6.6, 3.4, 3.6], t: [-1.5, 1.0, 0] },
+  { p: [0.6, 14.5, 0.5], t: [0, 0, 0] },
+];
+const ORBIT = { a0: 0.38, y: 1.7 };
+
+export async function createScene({ camsEl, studioEl, onProgress = () => {}, reduce = false }) {
+  const mobile = matchMedia('(max-width: 760px)').matches || matchMedia('(pointer: coarse)').matches;
+  const MAXDPR = mobile ? 1.5 : 2;
+  let dpr = Math.min(devicePixelRatio || 1, MAXDPR);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(dpr);
+  renderer.setClearColor(0x000000, 0);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const canvas = renderer.domElement;
+  canvas.setAttribute('aria-hidden', 'true');
+
+  const scene = new THREE.Scene();
+  const camsCam = new THREE.PerspectiveCamera(32, 1, 0.05, 100);
+  const studioCam = new THREE.PerspectiveCamera(32, 1, 0.05, 100);
+  camsCam.position.set(...SHOTS_D[0].p);
+  let studioInit = false;
+  const controls = new OrbitControls(studioCam, canvas);
+  Object.assign(controls, { enableDamping: true, dampingFactor: 0.06, enablePan: false, minDistance: 4.6, maxDistance: 12, maxPolarAngle: Math.PI / 2.04, autoRotate: !reduce, autoRotateSpeed: 0.8, enabled: false });
+  controls.target.set(0, 0.55, 0); studioCam.position.set(-6.4, 2.1, 6.2);
+
+  /* ---------- HDRI da studio + modello (in parallelo, con avanzamento reale) ---------- */
+  const prog = { glb: 0, hdr: 0 };
+  const report = () => onProgress({ ...prog });
+  const hdrP = new Promise((res, rej) => {
+    new RGBELoader().load(HDR, (tex) => {
+      const pm = new THREE.PMREMGenerator(renderer);
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      scene.environment = pm.fromEquirectangular(tex).texture;
+      tex.dispose(); pm.dispose(); prog.hdr = 1; report(); res();
+    }, (e) => { if (e.total) { prog.hdr = e.loaded / e.total; report(); } }, rej);
+  });
+  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+  const glbP = new Promise((res, rej) => loader.load(GLB, res, (e) => { if (e.total) { prog.glb = e.loaded / e.total; report(); } }, rej));
+  const [gltf] = await Promise.all([glbP, hdrP.catch(() => {})]);
+
+  /* ---------- materiali ---------- */
+  const paintMats = [], headMats = [], tailMats = [], lampMeshes = { head: [], tail: [] };
+  const PAINT0 = new THREE.Color('#7f8c99');
+  const root = gltf.scene;
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const old = o.material, n = (old.name || '').toLowerCase();
+    old.envMapIntensity = 1.0;
+    if (n.includes('carpaint')) {
+      // vernice vera: MeshPhysicalMaterial con clearcoat
+      const m = new THREE.MeshPhysicalMaterial();
+      THREE.MeshStandardMaterial.prototype.copy.call(m, old);
+      m.name = old.name; m.color.copy(PAINT0); m.metalness = 0.55; m.roughness = 0.34;
+      m.clearcoat = 1; m.clearcoatRoughness = 0.035; m.envMapIntensity = 1.25;
+      o.material = m; paintMats.push(m); old.dispose();
+    } else if (n.includes('glass')) {
+      old.transparent = true; old.depthWrite = false; old.opacity = n.includes('black') ? 0.94 : (n.includes('int') ? 0.15 : 0.3);
+      old.color.set('#0a0c0e'); old.metalness = 0.1; old.roughness = 0.04; old.envMapIntensity = 1.6;
+    } else if (n.includes('headlight')) {
+      old.emissive = new THREE.Color('#e6eeff'); old.emissiveIntensity = 0; headMats.push(old); lampMeshes.head.push(o);
+    } else if (n.includes('brakelight') || n.includes('taillight')) {
+      old.emissive = new THREE.Color('#ff1424'); old.emissiveIntensity = 0.15; tailMats.push(old); lampMeshes.tail.push(o);
+    }
+  });
+
+  /* normalizza: lunghezza 4,57 m, centrata, appoggiata a terra, muso verso +X */
+  root.updateMatrixWorld(true);
+  let box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3());
+  if (size.z > size.x) root.rotation.y = Math.PI / 2;
+  root.updateMatrixWorld(true); box = new THREE.Box3().setFromObject(root); size = box.getSize(new THREE.Vector3());
+  root.scale.multiplyScalar(4.57 / size.x); root.updateMatrixWorld(true);
+  box = new THREE.Box3().setFromObject(root);
+  const c0 = box.getCenter(new THREE.Vector3()); root.position.x -= c0.x; root.position.z -= c0.z; root.position.y -= box.min.y;
+  root.updateMatrixWorld(true); box = new THREE.Box3().setFromObject(root);
+  { // l'ala è nella parte alta e posteriore: se è verso +X, ruota
+    let sum = 0, n = 0; const v = new THREE.Vector3(), yCut = box.min.y + (box.max.y - box.min.y) * 0.82;
+    root.traverse((o) => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i += 7) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (v.y > yCut) { sum += v.x; n++; } } });
+    if (n && sum / n > 0) root.rotation.y += Math.PI;
+  }
+  const car = new THREE.Group(); car.add(root); scene.add(car);
+  car.updateMatrixWorld(true);
+
+  /* ---------- luci: chiarore dei fari e dei fanali (sprite additivi) ---------- */
+  const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.25, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const glows = [];
+  const addGlow = (mesh, color, dir, scale) => {
+    const b = new THREE.Box3().setFromObject(mesh), p = b.getCenter(new THREE.Vector3()); p.x += dir * 0.05;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    sp.position.copy(p); sp.scale.setScalar(scale); scene.add(sp); glows.push({ sp, max: 1, dir });
+  };
+  lampMeshes.head.forEach((m) => addGlow(m, 0xcfe0ff, 1, 0.3));
+  lampMeshes.tail.forEach((m) => addGlow(m, 0xff2030, -1, 0.28));
+
+  /* ---------- pavimento nero riflettente (riflesso = copia specchiata, solo desktop) ---------- */
+  const floorTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); const r = g.createRadialGradient(128, 128, 20, 128, 128, 128); r.addColorStop(0, '#fff'); r.addColorStop(.38, '#e8e8e8'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, 256, 256); return new THREE.CanvasTexture(c); })();
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(13, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x050607, transparent: true, opacity: 0.86, alphaMap: floorTex, depthWrite: false }));
+  floor.position.y = -0.002; floor.renderOrder = 2; scene.add(floor);
+  const mirror = new THREE.Group();
+  if (!mobile) { mirror.add(root.clone(true)); mirror.scale.y = -1; scene.add(mirror); }
+
+  /* ---------- ombra a contatto morbida: calcolata UNA volta (la macchina è ferma) ---------- */
+  const shadow = (() => {
+    const S = 7.4, RES = mobile ? 256 : 512;
+    const rtA = new THREE.WebGLRenderTarget(RES, RES), rtB = new THREE.WebGLRenderTarget(RES, RES);
+    const cam = new THREE.OrthographicCamera(-S / 2, S / 2, S / 2, -S / 2, 0, 1.8); cam.rotation.x = Math.PI / 2;
+    const depth = new THREE.MeshDepthMaterial(); depth.depthTest = false; depth.depthWrite = false;
+    depth.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('gl_FragColor = vec4( vec3( 1.0 - fragCoordZ ), opacity );', 'gl_FragColor = vec4( vec3( 0.0 ), ( 1.0 - fragCoordZ ) * 1.15 );'); };
+    const tmp = new THREE.Scene(); tmp.overrideMaterial = depth;
+    const blurMat = new THREE.ShaderMaterial({
+      uniforms: { t: { value: null }, d: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false,
+      vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: 'uniform sampler2D t;uniform vec2 d;varying vec2 u;void main(){vec4 s=texture2D(t,u)*.2270;s+=(texture2D(t,u+d*1.3846)+texture2D(t,u-d*1.3846))*.3162;s+=(texture2D(t,u+d*3.2308)+texture2D(t,u-d*3.2308))*.0703;gl_FragColor=s;}',
+    });
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blurMat); const qs = new THREE.Scene(); qs.add(quad); const qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const pass = (src, dst, dx, dy) => { blurMat.uniforms.t.value = src.texture; blurMat.uniforms.d.value.set(dx / RES, dy / RES); renderer.setRenderTarget(dst); renderer.clear(); renderer.render(qs, qc); };
+    const dummy = root.clone(true); tmp.add(dummy);
+    renderer.setRenderTarget(rtA); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(tmp, cam);
+    for (const r of [2.6, 1.6, 0.9]) { pass(rtA, rtB, r, 0); pass(rtB, rtA, 0, r); }
+    renderer.setRenderTarget(null); renderer.setClearColor(0x000000, 0);
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(S, S).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: rtA.texture, transparent: true, depthWrite: false, opacity: 0.9 }));
+    plane.position.y = 0.003; plane.renderOrder = 3; scene.add(plane); rtB.dispose();
+    return plane;
+  })();
+
+  /* luci della scena (l'HDRI fa quasi tutto): un tocco di luce principale e un contro-taglio */
+  const key = new THREE.DirectionalLight(0xffffff, 0.9); key.position.set(4, 6, 5); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xaec4ff, 1.1); rim.position.set(-6, 3, -5); scene.add(rim);
+
+  /* ---------- modalità e dimensionamento ---------- */
+  let mode = null, host = null, W = 1, H = 1;
+  const activeCam = () => mode === 'studio' ? studioCam : camsCam;
+  function fit() {
+    if (!host) return;
+    const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
+    W = w; H = h; renderer.setSize(w, h, false);
+    if (!studioInit && mode === 'studio') { studioInit = true; const d = w < 700 ? 8.4 : w / h < 1.5 ? 7.6 : 6.5; studioCam.position.set(-0.69 * d, 0.23 * d, 0.67 * d); }
+    const narrow = w < 700;
+    for (const c of [camsCam, studioCam]) { c.aspect = w / h; c.fov = narrow ? 44 : (w / h < 1.2 ? 38 : 32); c.updateProjectionMatrix(); }
+    shots = narrow || w / h < 0.9 ? SHOTS_M : SHOTS_D; buildPaths();
+    needsRender = true;
+  }
+  function setMode(m, el) {
+    mode = m; if (!m) return;
+    if (canvas.parentElement !== el) el.prepend(canvas);
+    host = el;
+    controls.enabled = m === 'studio';
+    mirror.visible = m === 'cams' && !mobile;
+    floor.visible = m === 'cams';
+    shadow.material.opacity = m === 'cams' ? 0.95 : 0.7;
+    rim.intensity = m === 'cams' ? 1.1 : 0.5;
+    renderer.toneMappingExposure = m === 'cams' ? 1.0 : 1.12;
+    for (const g of glows) g.sp.visible = m === 'cams';
+    fit();
+  }
+  new ResizeObserver(() => fit()).observe(camsEl); new ResizeObserver(() => fit()).observe(studioEl);
+
+  /* ---------- percorso di camera: CatmullRom, guidato dallo scroll ---------- */
+  let shots = SHOTS_D, posCurve, tgtCurve;
+  function buildPaths() {
+    const orbitStart = orbitPos(0, new THREE.Vector3());
+    const P = shots.map((s) => new THREE.Vector3(...s.p)).concat(orbitStart);
+    const T = shots.map((s) => new THREE.Vector3(...s.t)).concat(new THREE.Vector3(0, 0.5, 0));
+    posCurve = new THREE.CatmullRomCurve3(P, false, 'centripetal'); tgtCurve = new THREE.CatmullRomCurve3(T, false, 'centripetal');
+  }
+  const orbitR = () => shots === SHOTS_M ? 10.2 : 7.2;
+  function orbitPos(local, out) { const a = ORBIT.a0 + local * Math.PI * 2; return out.set(Math.cos(a) * orbitR(), ORBIT.y, Math.sin(a) * orbitR()); }
+  buildPaths();
+  const N = 6; let camP = 0, needsRender = true;
+  const goalP = new THREE.Vector3(), goalT = new THREE.Vector3(), lookAt = new THREE.Vector3(1, 0.45, 0), tmpV = new THREE.Vector3();
+  function setProgress(p) { camP = clamp01(p); }
+  function currentShot() { return Math.min(N - 1, Math.floor(camP * N)); }
+  function pose(p, outP, outT) {
+    const f = p * N, i = Math.min(N - 1, Math.floor(f)), local = f - i;
+    if (i === N - 1) { orbitPos(local, outP); outT.set(0, 0.5, 0); return; }
+    const travel = easeIO(clamp01((local - 0.58) / 0.42)); // 58% fermo sull'inquadratura, 42% di viaggio
+    const u = (i + travel) / (N - 1);
+    posCurve.getPoint(u, outP); tgtCurve.getPoint(u, outT);
+  }
+
+  /* ---------- luci auto in funzione dello scroll ---------- */
+  function lamps(p) {
+    const head = smooth(0.01, 0.12, p) * (0.9 + 0.1 * Math.sin(p * 40));
+    const tail = 0.15 + 0.85 * Math.max(smooth(0.42, 0.56, p), smooth(0.84, 0.95, p));
+    headMats.forEach((m) => { m.emissiveIntensity = 2.6 * head; });
+    tailMats.forEach((m) => { m.emissiveIntensity = 0.2 + 2.2 * tail; });
+    glows.forEach((g) => { const k = g.dir > 0 ? head : tail; g.sp.material.opacity = 0.85 * k; });
+  }
+
+  /* ---------- colore vernice ---------- */
+  const tmpC = new THREE.Color(), fromC = new THREE.Color(), toC = new THREE.Color();
+  const paintNow = new THREE.Color().copy(PAINT0);
+  const applyPaint = () => { paintMats.forEach((m) => m.color.copy(paintNow)); needsRender = true; };
+  applyPaint();
+  let paintTween = null;
+  function setPaint(hex, dur = 0.9) {
+    toC.set(hex); fromC.copy(paintNow);
+    if (paintTween) paintTween.kill();
+    if (!dur || !window.gsap) { paintNow.copy(toC); applyPaint(); return; }
+    const o = { t: 0 };
+    paintTween = window.gsap.to(o, { t: 1, duration: dur, ease: 'power2.inOut', onUpdate: () => { paintNow.copy(fromC).lerp(toC, o.t); applyPaint(); } });
+  }
+
+  /* ---------- render: chiamato dal ticker GSAP, solo se una sezione è visibile ---------- */
+  let slow = 0, frames = 0, last = 0, t0 = performance.now();
+  function render(time, dt) {
+    if (!mode) return;
+    if (mode === 'cams') {
+      pose(camP, goalP, goalT);
+      const k = 1 - Math.exp(-dt * 7);
+      camsCam.position.lerp(goalP, k); lookAt.lerp(goalT, k);
+      if (!reduce) camsCam.position.y += Math.sin(time * 0.5) * 0.0015;
+      camsCam.lookAt(lookAt);
+      lamps(camP);
+    } else { controls.update(); }
+    renderer.render(scene, activeCam());
+    // qualità adattiva: se i frame sono lenti scende la risoluzione (mai sotto 1)
+    if (dt > 0.026) slow++; else slow = Math.max(0, slow - 1);
+    if (++frames > 40 && slow > 22 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); renderer.setPixelRatio(dpr); fit(); slow = 0; frames = 0; }
+  }
+  // primo frame subito, così nessun lampo vuoto
+  camsCam.position.set(...shots[0].p); lookAt.set(...shots[0].t);
+
+  return { setMode, setProgress, setPaint, render, currentShot, get mobile() { return mobile; }, shotCount: N, canvas, renderer };
+}

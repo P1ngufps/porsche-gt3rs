@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>911 GT3 RS — Alessio Nichetti</title>
+<meta name="description" content="911 GT3 RS (992) grigio ghiaccio: progetto web di Alessio Nichetti con modello 3D reale, camera cinematografica guidata dallo scroll, configuratore a 10 colori e dati tecnici ufficiali.">
+<meta name="author" content="Alessio Nichetti">
+<meta name="theme-color" content="#07080a">
+<meta property="og:title" content="911 GT3 RS — Alessio Nichetti">
+<meta property="og:description" content="La 911 GT3 RS in 3D, in bianco e nero. 525 CV, 9.000 giri, 3,2 secondi.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2307080a'/%3E%3Crect x='6' y='15' width='20' height='2' fill='%23e3202c'/%3E%3C/svg%3E">
+
+<link rel="preload" href="assets/fonts/michroma-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/img/poster-1600.webp" as="image" type="image/webp" imagesrcset="assets/img/poster-800.webp 800w, assets/img/poster-1600.webp 1600w" imagesizes="100vw" fetchpriority="high">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preload" href="assets/gt3rs.glb" as="fetch" crossorigin>
+<link rel="preload" href="assets/hdr/studio_small_09_1k.hdr" as="fetch" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Vai ai contenuti</a>
+
+<!-- LOADER: linea di luce, avanzamento reale (modello 3D + HDRI + video + font) -->
+<div class="loader" id="loader" aria-hidden="true">
+  <div class="ld-half ld-top"></div><div class="ld-half ld-bot"></div>
+  <div class="ld-line"><i id="ldLine"></i></div>
+  <div class="ld-ui">
+    <span class="ld-title">911 GT3 RS</span>
+    <span class="ld-num"><b id="pct">0</b><em>%</em></span>
+    <span class="ld-sub" id="ldSub">Carico il modello 3D</span>
+  </div>
+</div>
+
+<div class="cursor" id="cursor" aria-hidden="true"><i class="c-dot"></i><i class="c-ring"><em></em></i></div>
+<div class="progress" aria-hidden="true"><i id="topProg"></i></div>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#top" aria-label="911 GT3 RS — torna all'inizio">911 <i>—</i> GT3 RS</a>
+  <nav class="nav-links" id="navLinks" aria-label="Sezioni">
+    <a href="#prestazioni" data-nav="prestazioni">Prestazioni</a>
+    <a href="#camere" data-nav="camere">3D</a>
+    <a href="#dettagli" data-nav="dettagli">Dettagli</a>
+    <a href="#colori" data-nav="colori">Colori</a>
+    <a href="#aero" data-nav="aero">Aerodinamica</a>
+    <a href="#interni" data-nav="interni">Abitacolo</a>
+    <span class="nav-ind" id="navInd" aria-hidden="true"></span>
+  </nav>
+  <span class="by">by Alessio Nichetti</span>
+  <button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="Apri il menu"><i></i><i></i></button>
+</header>
+
+<div class="menu" id="menu" aria-label="Menu">
+  <nav aria-label="Menu a schermo intero">
+    <a href="#prestazioni"><small>01</small><span>Prestazioni</span></a>
+    <a href="#camere"><small>02</small><span>Modello 3D</span></a>
+    <a href="#dettagli"><small>03</small><span>Dettagli</span></a>
+    <a href="#colori"><small>04</small><span>Colori</span></a>
+    <a href="#aero"><small>05</small><span>Aerodinamica</span></a>
+    <a href="#interni"><small>06</small><span>Abitacolo</span></a>
+  </nav>
+  <div class="menu-foot"><span>by Alessio Nichetti</span><span>525 CV · 3,2 s · 296 km/h</span></div>
+</div>
+
+<main id="main">
+
+<!-- HERO -->
+<section class="hero" id="top">
+  <video class="hero-video" id="heroVideo" muted loop playsinline autoplay preload="auto" poster="assets/img/poster-1600.webp" aria-hidden="true" tabindex="-1">
+  </video>
+  <div class="hero-shade"></div>
+  <div class="hero-copy">
+    <p class="kicker light" data-fade>992 · Grigio ghiaccio · Livrea rossa e nera</p>
+    <h1 class="mega" id="mega" aria-label="911 GT3 RS">911 GT3 RS</h1>
+  </div>
+  <div class="hero-foot" data-fade>
+    <span class="scroll-cue"><i></i>Scorri per entrare</span>
+    <span><b>525</b> CV · <b>9.000</b> giri · <b>3,2</b> s</span>
+  </div>
+</section>
+
+<!-- SILHOUETTE: foto dall'alto che si apre con una maschera, banda scorrevole -->
+<section class="sil" id="silhouette" aria-label="La silhouette">
+  <div class="sil-stage">
+    <div class="sil-photo" id="silPhoto">{{pic top|100vw|911 GT3 RS vista dall'alto|sil-img}}</div>
+    <div class="sil-band" id="silBand" aria-hidden="true"><span>Una silhouette.</span><span>Sessant'anni di forma.</span><span>Riconoscibile da lontano.</span></div>
+  </div>
+</section>
+
+<!-- MANIFESTO -->
+<section class="manifesto dark" aria-label="Manifesto">
+  <p class="eyebrow" data-up>Manifesto</p>
+  <p class="manifesto-text" id="manifesto">Motore dietro, fari rotondi e una linea del tetto che il mondo riconosce da lontano. Sei cilindri boxer, aspirato, quattro litri, novemila giri. Non è nata per piacere a tutti. È nata per girare più forte.</p>
+</section>
+
+<div class="marquee dark" aria-hidden="true"><div class="track" id="marquee">
+  <span>Nürburgring</span><span>Zuffenhausen</span><span>Weissach</span><span>Flacht</span><span>Nürburgring</span><span>Zuffenhausen</span><span>Weissach</span><span>Flacht</span>
+</div></div>
+
+<!-- PRESTAZIONI -->
+<section class="perf dark" id="prestazioni">
+  <div class="perf-head">
+    <p class="kicker" data-up>Prestazioni</p>
+    <h2 data-split>Fatta per la pista.<br>Ammessa su strada.</h2>
+  </div>
+  <div class="stats" id="stats">
+    <div class="stat"><b data-to="525">525</b><small>CV a 8.500 giri</small></div>
+    <div class="stat"><b data-to="465">465</b><small>Nm di coppia</small></div>
+    <div class="stat"><b data-to="3.2" data-dec="1">3,2</b><small>s da 0 a 100 km/h</small></div>
+    <div class="stat"><b data-to="296">296</b><small>km/h velocità massima</small></div>
+    <div class="stat"><b data-to="9000" data-sep="1">9.000</b><small>giri al limitatore</small></div>
+    <div class="stat"><b data-to="860">860</b><small>kg di deportanza a 285 km/h</small></div>
+  </div>
+</section>
+
+<!-- CONTAGIRI: bloccato, la lancetta segue lo scroll -->
+<section class="gauge dark" id="contagiri" aria-label="Contagiri">
+  <div class="gauge-stage">
+    <div class="gauge-copy">
+      <p class="kicker">Contagiri</p>
+      <h2 data-split>Novemila giri.<br>Tutti utilizzabili.</h2>
+      <p>Il quattro litri aspirato spinge fino al limitatore. Zona rossa a 8.500 giri, dove la potenza massima arriva a 525 CV.</p>
+      <div class="gauge-read"><b id="revNum">9.000</b><span>giri/min</span></div>
+    </div>
+    <div class="gauge-dial">
+      <svg viewBox="0 0 400 400" class="dial" id="dial" role="img" aria-label="Contagiri da 0 a 9.000 giri al minuto">
+        <g id="dialTicks"></g>
+        <path id="dialRed" fill="none" stroke="#e3202c" stroke-width="6" stroke-linecap="butt"/>
+        <path id="dialFill" fill="none" stroke="#eef0f2" stroke-width="2" stroke-linecap="butt"/>
+        <g id="needle"><line x1="200" y1="200" x2="200" y2="62" stroke="#e3202c" stroke-width="3"/><circle cx="200" cy="200" r="9" fill="#07080a" stroke="#eef0f2" stroke-width="2"/></g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ACCELERAZIONE -->
+<section class="accel-sec dark" aria-label="Accelerazione">
+  <div class="accel" id="accel">
+    <h3>Accelerazione</h3>
+    <div class="arow"><span>0–100 km/h</span><div class="abar"><i style="--w:30.2%"></i></div><b>3,2 s</b></div>
+    <div class="arow"><span>0–160 km/h</span><div class="abar"><i style="--w:65.1%"></i></div><b>6,9 s</b></div>
+    <div class="arow"><span>0–200 km/h</span><div class="abar"><i style="--w:100%"></i></div><b>10,6 s</b></div>
+  </div>
+</section>
+
+<!-- 3D: bloccato, camera guidata dallo scroll -->
+<section class="cams" id="camere" aria-label="Modello 3D">
+  <div class="cams-sticky">
+    <div class="cams-canvas" id="camsCanvas"></div>
+    <div class="cams-ui" id="camUi">
+      <p class="kicker">Modello 3D · <span id="camIdx">01</span> / 06</p>
+      <h2 id="camTitle">Il muso.</h2>
+      <p id="camText">Fari a quattro punti, radiatore centrale e cofano in carbonio con le prese d'aria.</p>
+    </div>
+    <div class="cams-dots" id="camDots"></div>
+    <div class="cams-progress"><i id="camProg"></i></div>
+    <div class="cams-loading" id="camsLoading" role="status">Carico il modello 3D…</div>
+  </div>
+</section>
+
+<!-- DETTAGLI: galleria orizzontale guidata dallo scroll -->
+<section class="details dark" id="dettagli" aria-label="Dettagli">
+  <div class="det-sticky" id="detSticky">
+    <div class="det-head">
+      <p class="kicker">Dettagli</p>
+      <h2 data-split>Ogni pezzo<br>ha un lavoro.</h2>
+    </div>
+    <div class="det-viewport">
+      <div class="det-track" id="detTrack">
+        <figure class="det-card"><div class="rv"><div class="rv-in">{{pic night|(max-width:700px) 78vw, 56vw|Fari accesi di notte sull'asfalto bagnato}}</div></div><figcaption><b>Di notte</b><span>Fari accesi, asfalto bagnato, la livrea rossa e nera sotto le luci.</span></figcaption></figure>
+        <figure class="det-card"><div class="rv"><div class="rv-in">{{pic rear|(max-width:700px) 78vw, 56vw|Posteriore con barra LED e ala a collo di cigno}}</div></div><figcaption><b>Posteriore</b><span>Barra LED a tutta larghezza e ala a collo di cigno.</span></figcaption></figure>
+        <figure class="det-card"><div class="rv"><div class="rv-in">{{pic studio|(max-width:700px) 78vw, 56vw|911 GT3 RS in studio, grigio ghiaccio con strisce rosse}}</div></div><figcaption><b>In studio</b><span>Grigio ghiaccio, cofano e tetto neri con strisce rosse, scritta GT3 RS.</span></figcaption></figure>
+        <figure class="det-card"><div class="rv"><div class="rv-in">{{pic wheel|(max-width:700px) 78vw, 56vw|Cerchio forgiato nero con dado centrale e pinza gialla}}</div></div><figcaption><b>Ruote</b><span>Forgiate nere, dado centrale, pinze gialle.</span></figcaption></figure>
+      </div>
+    </div>
+    <div class="det-foot"><span id="detCount">01 / 04</span><div class="det-bar"><i id="detProg"></i></div><span class="det-hint">Scorri</span></div>
+  </div>
+</section>
+
+<!-- COLORI: configuratore 3D, lo sfondo segue la vernice -->
+<section class="studio" id="colori" style="--bg1:#b2bcc6;--bg2:#6e7a86" aria-label="Configuratore">
+  <div class="studio-head">
+    <p class="kicker">Configuratore</p>
+    <h2 data-split>Dieci colori.<br>Un solo DNA.</h2>
+    <p class="hint">Trascina per girarla, pizzica per lo zoom. Cambia colore: si ricolora solo la carrozzeria.</p>
+  </div>
+  <div class="studio-stage">
+    <div class="ghost" aria-hidden="true">GT3 RS</div>
+    <div class="studio-canvas" id="studioCanvas"></div>
+  </div>
+  <div class="studio-bar">
+    <div class="studio-name"><h3>911 GT3 RS</h3><p id="colorName" aria-live="polite">Ice Grey · Grigio ghiaccio</p></div>
+    <div class="swatches" id="swatches" role="group" aria-label="Colore della carrozzeria"></div>
+    <div class="studio-specs"><span><b>525</b> CV</span><span><b>3,2</b> s</span><span><b>296</b> km/h</span></div>
+  </div>
+</section>
+
+<!-- AERO -->
+<section class="aero dark" id="aero">
+  <div class="aero-copy">
+    <p class="kicker" data-up>Aerodinamica</p>
+    <h2 data-split>Il doppio della spinta.<br>Il triplo della GT3.</h2>
+    <p data-up>Ala a collo di cigno con DRS, radiatore centrale al posto del bagagliaio anteriore, sfoghi sui passaruota e bracci delle sospensioni a profilo di goccia. Rispetto alla 991.2 la deportanza raddoppia; rispetto all'attuale 911 GT3 triplica.</p>
+  </div>
+  <div class="aero-fig">
+    <div class="rv rv-wide"><div class="rv-in">{{pic profile|(max-width:860px) 100vw, 58vw|911 GT3 RS di profilo}}</div></div>
+    <div class="aero-nums">
+      <div><b data-to="409">409</b><b class="u">kg</b><span>a 200 km/h</span></div>
+      <div><b data-to="860">860</b><b class="u">kg</b><span>a 285 km/h</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- INTERNI -->
+<section class="interior" id="interni">
+  <div class="int-photo"><div class="rv rv-tall"><div class="rv-in">{{pic interior|(max-width:860px) 100vw, 50vw|Abitacolo con sedili a quadri}}</div></div></div>
+  <div class="int-copy">
+    <p class="kicker" data-up>Abitacolo</p>
+    <h2 data-split>Strisce fuori.<br>Quadri dentro.</h2>
+    <p data-up>Sedili a guscio in carbonio con inserti a quadri, roll-bar e i comandi per differenziale, ammortizzatori e DRS direttamente sul volante, come in gara.</p>
+    <ul class="facts" data-up>
+      <li><span>Trazione</span><b>Posteriore</b></li>
+      <li><span>Cambio</span><b>PDK 7 marce</b></li>
+      <li><span>Cilindrata</span><b>3.996 cm³</b></li>
+      <li><span>Freni anteriori</span><b>6 pistoni, 408 mm</b></li>
+    </ul>
+  </div>
+</section>
+
+<!-- TINTE -->
+<section class="lineup" id="modelli">
+  <p class="kicker" data-up>Configurazioni</p>
+  <h2 data-split>Tutte le tinte</h2>
+  <ul class="lu-list" id="luList"></ul>
+</section>
+
+<!-- CTA -->
+<section class="cta dark">
+  <h2 data-split>La tua prossima curva<br>comincia qui.</h2>
+  <a class="btn magnetic" href="#camere"><span>Rivedi il modello 3D</span></a>
+</section>
+
+</main>
+
+<footer class="foot dark">
+  <div class="foot-mark" id="footMark" aria-hidden="true">GT3 RS</div>
+  <div class="foot-row">
+    <p class="credit">Design e sviluppo: <b>Alessio Nichetti</b></p>
+    <p>Progetto dimostrativo, non affiliato a Dr. Ing. h.c. F. Porsche AG. Porsche, 911 e GT3 RS sono marchi dei rispettivi proprietari. Immagini e video generati con IA. Modello 3D: <a href="https://sketchfab.com/3d-models/porsche-gt3-rs-e738eae819c34d19a31dd066c45e0f3d">“Porsche GT3 RS”</a> di Black Snow, licenza <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, ottimizzato per il web e senza stemmi. HDRI: «Studio Small 09», Poly Haven (CC0). Dati tecnici: scheda ufficiale 911 GT3 RS (992), modello europeo. Consumo combinato WLTP 13,2 l/100 km · CO₂ 299 g/km.</p>
+  </div>
+</footer>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js" defer></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>
