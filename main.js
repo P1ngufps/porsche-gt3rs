@@ -153,14 +153,15 @@ function boot() {
   gsap.set('[data-fade]', { y: 16 });
   $$('[data-split]').forEach((el) => {
     if (!SplitText || reduce) { el.style.visibility = 'visible'; return; }
-    SplitText.create(el, {
+    // divisione in righe/lettere solo quando il titolo si avvicina (avvio più leggero)
+    ST.create({ trigger: el, start: 'top 140%', once: true, onEnter: () => SplitText.create(el, {
       type: 'lines,chars', mask: 'lines', autoSplit: true,
       onSplit: (self) => {
         const tw = gsap.from(self.chars, { yPercent: 115, rotate: 4, transformOrigin: '0% 100%', duration: 1.35, ease: 'expo.out', stagger: { each: 0.018, from: 'start' }, scrollTrigger: { trigger: el, start: 'top 88%', once: true } });
         el.style.visibility = 'visible';
         return tw;
       },
-    });
+    }) });
   });
   if (!reduce) $$('[data-up]').forEach((el) => gsap.fromTo(el, { y: 36, opacity: 0 }, { y: 0, opacity: 1, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 90%', once: true } }));
   else gsap.set('[data-up],[data-fade]', { opacity: 1, y: 0 });
