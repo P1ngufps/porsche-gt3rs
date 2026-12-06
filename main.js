@@ -21,7 +21,7 @@ const COLORS = [
   { n: 'Black', it: 'Nero', c: '#141414', bg: '#3a3a3a' },
 ];
 const SHOTS = [
-  { t: 'Il muso.', p: 'Fari a quattro punti, radiatore centrale e sfoghi sul cofano in carbonio con i filetti rossi.', pos: [5.4, 0.7, 2.0], tgt: [1.0, 0.45, 0] },
+  { t: 'Il muso.', p: 'Fari a quattro punti, radiatore centrale e cofano nero con le due strisce rosse.', pos: [5.4, 0.7, 2.0], tgt: [1.0, 0.45, 0] },
   { t: 'Il profilo.', p: 'Passaruota allargati, prese sulle portiere e la linea del tetto che scende verso il motore.', pos: [0.2, 0.9, 7.8], tgt: [0, 0.55, 0] },
   { t: 'Le ruote.', p: 'Cerchi forgiati con dado centrale e pinze gialle in ceramica. 408 mm davanti.', pos: [2.7, 0.45, 2.9], tgt: [1.35, 0.35, 0.7] },
   { t: "L'ala.", p: 'Collo di cigno con DRS: si apre in rettilineo, si chiude in frenata.', pos: [-4.6, 2.5, 2.6], tgt: [-1.5, 1.0, 0] },
@@ -38,10 +38,10 @@ $('silImg').src = url('top');
 $('aeroImg').src = url('profile');
 $('intImg').src = url('interior');
 const DETAILS = [
-  { k: 'night', t: 'Di notte', s: 'Barra LED posteriore a tutta larghezza e ala in carbonio.' },
+  { k: 'night', t: 'Di notte', s: 'Fari accesi, asfalto bagnato, la livrea rossa e nera sotto le luci.' },
+  { k: 'rear', t: 'Posteriore', s: 'Barra LED a tutta larghezza e ala a collo di cigno.' },
+  { k: 'studio', t: 'In studio', s: 'Grigio ghiaccio, cofano e tetto neri con strisce rosse, scritta GT3 RS.' },
   { k: 'wheel', t: 'Ruote', s: 'Forgiate nere, dado centrale, pinze gialle.' },
-  { k: 'rear', t: 'Posteriore', s: 'La firma luminosa che riconosci nello specchietto.' },
-  { k: 'studio', t: 'In studio', s: 'Grigio ghiaccio, cofano in carbonio con filetti rossi.' },
 ];
 $('detTrack').innerHTML = DETAILS.filter(d => url(d.k)).map(d => `<figure class="det-card"><div class="ph"><img loading="lazy" src="${url(d.k)}" alt="${d.t}"></div><figcaption><b>${d.t}</b><span>${d.s}</span></figcaption></figure>`).join('');
 const track = $('detTrack');
