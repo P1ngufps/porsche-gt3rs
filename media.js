@@ -1,5 +1,5 @@
 // Media: photos (4K) and hero video on the Higgsfield CDN; 3D model hosted in this repo.
-// 3D model: "Porsche 911 Gt3 Rs" by musiss (Sketchfab), CC BY 4.0 — optimized (meshopt + webp), crest removed.
+// 3D model: "Porsche GT3 RS" by Black Snow (sketchfab.com/BlackSnow02) (Sketchfab), CC BY 4.0 — optimized (meshopt + webp), crest removed.
 window.GT3_MEDIA = {
   heroVideo: 'f40fcdc5-bb04-45b6-b920-1f2a3d832be9.mp4',
   heroPoster: '5c3977af-56e0-44af-a81a-8fd7d3951509.jpg',
