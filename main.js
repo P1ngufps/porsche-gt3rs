@@ -43,7 +43,7 @@ const DETAILS = [
   { k: 'studio', t: 'In studio', s: 'Grigio ghiaccio, cofano e tetto neri con strisce rosse, scritta GT3 RS.' },
   { k: 'wheel', t: 'Ruote', s: 'Forgiate nere, dado centrale, pinze gialle.' },
 ];
-$('detTrack').innerHTML = DETAILS.filter(d => url(d.k)).map(d => `<figure class="det-card"><div class="ph"><img loading="lazy" src="${url(d.k)}" alt="${d.t}"></div><figcaption><b>${d.t}</b><span>${d.s}</span></figcaption></figure>`).join('');
+$('detTrack').innerHTML = DETAILS.filter(d => url(d.k)).map(d => `<figure class="det-card"><div class="ph"><img loading="lazy" decoding="async" src="${url(d.k)}" alt="${d.t}"></div><figcaption><b>${d.t}</b><span>${d.s}</span></figcaption></figure>`).join('');
 const track = $('detTrack');
 const stepGal = (dir) => track.scrollBy({ left: dir * (track.firstElementChild?.getBoundingClientRect().width + 18 || 600), behavior: reduce ? 'auto' : 'smooth' });
 $('detPrev').onclick = () => stepGal(-1); $('detNext').onclick = () => stepGal(1);
@@ -53,7 +53,7 @@ track.addEventListener('keydown', e => { if (e.key === 'ArrowRight') stepGal(1);
 /* ---------- 3D ---------- */
 function makeRenderer(el) {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-  r.setPixelRatio(Math.min(devicePixelRatio, 2));
+  r.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 700 ? 1.5 : 2));
   r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = el.id === 'camsCanvas' ? 0.82 : 0.95;
   r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
   el.appendChild(r.domElement);
@@ -64,7 +64,7 @@ function makeScene(r, dark) {
   const pm = new THREE.PMREMGenerator(r);
   scene.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture;
   const key = new THREE.DirectionalLight(0xffffff, dark ? 2.6 : 2.0); key.position.set(3, 7, 4); key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 }); scene.add(key);
+  key.shadow.mapSize.set(innerWidth < 700 ? 1024 : 2048, innerWidth < 700 ? 1024 : 2048); Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 }); scene.add(key);
   if (dark) { const rim = new THREE.DirectionalLight(0x9fb4ff, 1.6); rim.position.set(-5, 3, -4); scene.add(rim); const red = new THREE.PointLight(0xff2a3a, 6, 9); red.position.set(-3.2, 0.9, 0); scene.add(red); }
   scene.add(new THREE.HemisphereLight(0xffffff, 0x222222, dark ? 0.35 : 0.7));
   const ground = new THREE.Mesh(new THREE.CircleGeometry(12, 64), new THREE.ShadowMaterial({ opacity: dark ? 0.6 : 0.3 }));
@@ -166,7 +166,7 @@ const silSec = $('silhouette'), silImg = $('silImg'), silBand = $('silBand');
 const camsSec = $('camere'), camUi = document.querySelector('.cams-ui');
 const dots = $('camDots');
 dots.innerHTML = SHOTS.map((s, i) => `<button aria-label="Inquadratura ${i + 1}: ${s.t}" data-i="${i}"></button>`).join('');
-dots.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i; const top = camsSec.offsetTop + (camsSec.offsetHeight - innerHeight) * ((i + 0.5) / SHOTS.length); scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' }); });
+dots.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i; const top = camsSec.offsetTop + (camsSec.offsetHeight - innerHeight) * ((i + 0.5) / SHOTS.length); if (lenis) lenis.scrollTo(top, { duration: 1.4 }); else scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' }); });
 let camP = 0, curShot = -1;
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const thou = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -195,6 +195,15 @@ function onScroll() {
   }
 }
 addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+/* smooth scroll (Lenis) */
+let lenis = null;
+if (window.Lenis && !reduce) {
+  lenis = new window.Lenis({ lerp: 0.085, smoothWheel: true, anchors: true });
+  lenis.on('scroll', onScroll);
+  const raf = (t) => { lenis.raf(t); requestAnimationFrame(raf); };
+  requestAnimationFrame(raf);
+}
 
 /* camera rig for the pinned section */
 const vA = new THREE.Vector3(), vB = new THREE.Vector3(), tA = new THREE.Vector3(), tB = new THREE.Vector3(), lookT = new THREE.Vector3(0, 0.5, 0);
@@ -256,6 +265,6 @@ function setColor(i) {
 sws.addEventListener('click', e => { const b = e.target.closest('.sw'); if (b) setColor(+b.dataset.i); });
 const lu = $('luList');
 lu.innerHTML = COLORS.map((c, i) => `<li tabindex="0" data-i="${i}"><span class="n">911 GT3 RS<em>${c.n} · ${c.it}</em></span><span class="s">525 CV · 3,2 s · 296 km/h</span><span class="d" style="background:${c.c}"></span></li>`).join('');
-const pick = (li) => { setColor(+li.dataset.i); studioSec.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); };
+const pick = (li) => { setColor(+li.dataset.i); if (lenis) lenis.scrollTo(studioSec, { duration: 1.4 }); else studioSec.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); };
 lu.addEventListener('click', e => { const li = e.target.closest('li'); if (li) pick(li); });
 lu.addEventListener('keydown', e => { if (e.key === 'Enter') { const li = e.target.closest('li'); if (li) pick(li); } });
