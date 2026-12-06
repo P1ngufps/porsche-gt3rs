@@ -83,7 +83,7 @@ function boot() {
   const subs = [[0, 'Carico il modello 3D'], [55, 'Studio le luci'], [85, 'Accendo i fari'], [99, 'Pronto']];
   const loaderTick = (t, dtMs) => {
     if (introDone) return;
-    const goal = target();
+    const goal = (got.video >= 1 && got.fonts >= 1 && performance.now() > 3500) ? Math.max(target(), 100) : target(); // video+font pronti e >3,5 s: non aspettare oltre il 3D
     shown += (goal - shown) * Math.min(1, dtMs / 1000 * 5) + 0.02;
     shown = Math.min(shown, goal + 0.0001 >= 99.9 ? 100 : goal);
     pctEl.textContent = Math.floor(shown);

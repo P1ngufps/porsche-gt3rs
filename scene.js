@@ -10,6 +10,7 @@ const GLB = 'assets/gt3rs.glb';
 const HDR = 'assets/hdr/studio_small_09_1k.hdr';
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const yieldMain = () => new Promise((res) => setTimeout(res, 0)); // spezza il lavoro in task brevi (meno blocco del main thread)
 const easeIO = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 
 /* Inquadrature: [posizione, bersaglio]. Telefono = camera più larga e FOV maggiore. */
@@ -67,6 +68,7 @@ export async function createScene({ camsEl, studioEl, onProgress = () => {}, red
   const glbP = new Promise((res, rej) => loader.load(GLB, res, (e) => { if (e.total) { prog.glb = e.loaded / e.total; report(); } }, rej));
   const [gltf] = await Promise.all([glbP, hdrP.catch(() => {})]);
 
+  await yieldMain();
   /* ---------- materiali ---------- */
   const paintMats = [], headMats = [], tailMats = [], lampMeshes = { head: [], tail: [] };
   const PAINT0 = new THREE.Color('#7f8c99');
@@ -92,6 +94,7 @@ export async function createScene({ camsEl, studioEl, onProgress = () => {}, red
     }
   });
 
+  await yieldMain();
   /* normalizza: lunghezza 4,57 m, centrata, appoggiata a terra, muso verso +X */
   root.updateMatrixWorld(true);
   let box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3());
@@ -109,6 +112,7 @@ export async function createScene({ camsEl, studioEl, onProgress = () => {}, red
   const car = new THREE.Group(); car.add(root); scene.add(car);
   car.updateMatrixWorld(true);
 
+  await yieldMain();
   /* ---------- luci: chiarore dei fari e dei fanali (sprite additivi) ---------- */
   const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.25, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const glows = [];
@@ -120,6 +124,7 @@ export async function createScene({ camsEl, studioEl, onProgress = () => {}, red
   lampMeshes.head.forEach((m) => addGlow(m, 0xcfe0ff, 1, 0.3));
   lampMeshes.tail.forEach((m) => addGlow(m, 0xff2030, -1, 0.28));
 
+  await yieldMain();
   /* ---------- pavimento nero riflettente (riflesso = copia specchiata, solo desktop) ---------- */
   const floorTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); const r = g.createRadialGradient(128, 128, 20, 128, 128, 128); r.addColorStop(0, '#fff'); r.addColorStop(.38, '#e8e8e8'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, 256, 256); return new THREE.CanvasTexture(c); })();
   const floor = new THREE.Mesh(new THREE.CircleGeometry(13, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x050607, transparent: true, opacity: 0.86, alphaMap: floorTex, depthWrite: false }));
@@ -127,6 +132,7 @@ export async function createScene({ camsEl, studioEl, onProgress = () => {}, red
   const mirror = new THREE.Group();
   if (!mobile) { mirror.add(root.clone(true)); mirror.scale.y = -1; scene.add(mirror); }
 
+  await yieldMain();
   /* ---------- ombra a contatto morbida: calcolata UNA volta (la macchina è ferma) ---------- */
   const shadow = (() => {
     const S = 7.4, RES = mobile ? 256 : 512;
