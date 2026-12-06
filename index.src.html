@@ -236,6 +236,22 @@
   </div>
 </section>
 
+<!-- AL VOLANTE: abitacolo 3D, si sgasa -->
+<section class="cockpit" id="volante" aria-label="Al volante">
+  <div class="ck-canvas" id="ckCanvas"></div>
+  <div class="ck-shade" aria-hidden="true"></div>
+  <div class="ck-copy">
+    <p class="kicker light">Al volante</p>
+    <h2 data-split>Siediti.<br>Poi sgasa.</h2>
+    <p class="ck-hint">Trascina per guardarti intorno. Tieni premuto <b>Gas</b>: sale fino a 9.000 giri.</p>
+  </div>
+  <div class="ck-hud" aria-hidden="true">
+    <div class="ck-leds" id="ckLeds"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <p class="ck-rpm"><b id="ckRpm">900</b><span>giri/min</span></p>
+  </div>
+  <button class="ck-gas" id="ckGas" type="button" aria-label="Tieni premuto per accelerare"><span>Gas</span><small>tieni premuto</small></button>
+</section>
+
 <!-- TINTE -->
 <section class="lineup" id="modelli">
   <p class="kicker" data-up>Configurazioni</p>

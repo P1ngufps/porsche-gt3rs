@@ -108,27 +108,67 @@ function boot() {
   setTimeout(() => { mark('glb', 1); mark('hdr', 1); }, 7000); // connessione lenta: il sito parte, il 3D finisce di caricarsi in background
   setTimeout(() => { if (!loaded) { Object.keys(got).forEach((k) => mark(k, 1)); } }, 16000); // rete lentissima: non bloccare per sempre
 
+
+  /* ======================================================================
+     AL VOLANTE: tieni premuto «Gas» → giri su fino al limitatore, lancetta e pedale nel 3D, suono reale
+     ====================================================================== */
+  const ck = { rpm: 900, thr: 0, lim: 0, shown: -1 };
+  const ckRpm = $('ckRpm'), ckLeds = $('ckLeds'), ckGas = $('ckGas'), leds = ckLeds ? [...ckLeds.children] : [];
+  function cockpitTick(dt) {
+    if (!ckGas) return;
+    if (ck.thr) {
+      ck.rpm += (2600 + (9300 - ck.rpm) * 1.9) * dt;               // sale veloce, poi tira fino in fondo
+      if (ck.rpm >= 9000) { ck.rpm = 8550; ck.lim = 0.12; }         // limitatore: rimbalzo
+    } else ck.rpm += (900 - ck.rpm) * Math.min(1, dt * 1.7);        // rilascio: scende con inerzia
+    ck.lim = Math.max(0, ck.lim - dt);
+    if (!vis.cockpit) return;
+    scene3d?.setRpm(ck.rpm, ck.thr);
+    if (audio?.on) audio.gauge(ck.rpm);
+    const r = Math.round(ck.rpm / 10) * 10;
+    if (r !== ck.shown) { ck.shown = r; ckRpm.textContent = thou(r); }
+    const lit = Math.max(0, Math.min(10, Math.round((ck.rpm - 5500) / 330)));
+    leds.forEach((l, i) => { l.className = i < lit ? (i < 4 ? 'g' : i < 7 ? 'y' : 'r') : ''; });
+    ckLeds.classList.toggle('lim', ck.lim > 0 && Math.sin(performance.now() / 40) > 0);
+  }
+  if (ckGas) {
+    const press = (e) => {
+      if (e) e.preventDefault();
+      if (audio && !audio.on) sndBtn?.click(); // il primo colpo di gas accende anche il suono (stesso tocco: va bene per iOS)
+      ck.thr = 1; ckGas.classList.add('on');
+      if (e && e.pointerId != null) ckGas.setPointerCapture?.(e.pointerId);
+    };
+    const release = () => { ck.thr = 0; ckGas.classList.remove('on'); };
+    ckGas.addEventListener('pointerdown', press);
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => ckGas.addEventListener(t, release));
+    ckGas.addEventListener('contextmenu', (e) => e.preventDefault());
+    ckGas.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) press(e); });
+    ckGas.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') release(); });
+    addEventListener('blur', release);
+    ST.create({ trigger: '#volante', start: 'top bottom', end: 'bottom top', onToggle: (s) => { vis.cockpit = s.isActive; applyMode(); if (!s.isActive) { release(); audio?.gaugeOff(); } } });
+    ST.create({ trigger: '#volante', start: 'top 60%', end: 'bottom 40%', onToggle: (s) => { zone('cockpit', s.isActive); document.body.classList.toggle('on3d', s.isActive || document.body.classList.contains('in-cams')); } });
+  }
+
   /* ======================================================================
      3D (un solo renderer condiviso). Import dinamico: se Three non carica, il sito vive lo stesso.
      ====================================================================== */
-  const camsEl = $('camsCanvas'), studioEl = $('studioCanvas');
+  const camsEl = $('camsCanvas'), studioEl = $('studioCanvas'), ckEl = $('ckCanvas');
   let scene3d = null;
-  const vis = { cams: false, studio: false }; let curMode = null;
+  const vis = { cams: false, studio: false, cockpit: false }; let curMode = null;
   const applyMode = () => {
     if (!scene3d) return;
-    const m = vis.cams ? 'cams' : vis.studio ? 'studio' : null;
+    const m = vis.cams ? 'cams' : vis.cockpit ? 'cockpit' : vis.studio ? 'studio' : null;
     if (m === curMode) return; curMode = m;
-    scene3d.setMode(m, m === 'cams' ? camsEl : studioEl);
+    scene3d.setMode(m, m === 'cams' ? camsEl : m === 'cockpit' ? ckEl : studioEl);
   };
   (async () => {
     try {
       const { createScene } = await import('./scene.js');
-      scene3d = await createScene({ camsEl, studioEl, reduce, onProgress: (p) => { mark('glb', p.glb); mark('hdr', p.hdr); } });
+      scene3d = await createScene({ camsEl, studioEl, cockpitEl: ckEl, reduce, onProgress: (p) => { mark('glb', p.glb); mark('hdr', p.hdr); } });
       mark('glb', 1); mark('hdr', 1);
       $('camsLoading').classList.add('done');
       scene3d.setPaint(COLORS[currentColor].c, 0);
       applyMode(); ST.refresh();
-      gsap.ticker.add((time, dt) => scene3d.render(time, dt / 1000));
+      gsap.ticker.add((time, dt) => { cockpitTick(dt / 1000); scene3d.render(time, dt / 1000); });
     } catch (e) {
       console.warn('3D non disponibile:', e && e.message);
       $('camsLoading').textContent = 'Il modello 3D non è disponibile su questo dispositivo.';
@@ -286,7 +326,7 @@ function boot() {
     };
     setShot(0);
     dots.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i; const y = sec.offsetTop + (sec.offsetHeight - innerHeight) * ((i + 0.45) / SHOTS.length); lenis ? lenis.scrollTo(y, { duration: 1.8 }) : scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' }); });
-    ST.create({ trigger: sec, start: 'top 60%', end: 'bottom 40%', onToggle: (s) => { zone('cams', s.isActive); document.body.classList.toggle('on3d', s.isActive); } });
+    ST.create({ trigger: sec, start: 'top 60%', end: 'bottom 40%', onToggle: (s) => { zone('cams', s.isActive); document.body.classList.toggle('in-cams', s.isActive); document.body.classList.toggle('on3d', s.isActive); } });
     ST.create({ trigger: sec, start: 'top top', end: 'bottom bottom', onUpdate: (s) => { prog.style.transform = `scaleX(${s.progress})`; scene3d?.setProgress(s.progress); scene3d?.setVelocity(s.getVelocity()); setShot(Math.min(SHOTS.length - 1, Math.floor(s.progress * SHOTS.length))); } });
     ST.create({ trigger: sec, start: 'top bottom', end: 'bottom top', onToggle: (s) => { vis.cams = s.isActive; applyMode(); } });
     ST.create({ trigger: '#colori', start: 'top bottom', end: 'bottom top', onToggle: (s) => { vis.studio = s.isActive; applyMode(); } });

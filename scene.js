@@ -30,7 +30,7 @@ const SHOTS_M = [
 ];
 const ORBIT = { a0: 0.38, y: 1.7 };
 
-export async function createScene({ camsEl, studioEl, onProgress = () => {}, reduce = false }) {
+export async function createScene({ camsEl, studioEl, cockpitEl = null, onProgress = () => {}, reduce = false }) {
   const mobile = matchMedia('(max-width: 760px)').matches || matchMedia('(pointer: coarse)').matches;
   // fascia alta (iPhone Pro, desktop): risoluzione piena + riflessi; la qualità adattiva scala giù se i frame calano
   const hiTier = !mobile || (devicePixelRatio >= 3 && Math.min(screen.width, screen.height) >= 390);
@@ -49,6 +49,7 @@ export async function createScene({ camsEl, studioEl, onProgress = () => {}, red
   const scene = new THREE.Scene();
   const camsCam = new THREE.PerspectiveCamera(32, 1, 0.05, 100);
   const studioCam = new THREE.PerspectiveCamera(32, 1, 0.05, 100);
+  const ckCam = new THREE.PerspectiveCamera(62, 1, 0.01, 60); // al posto di guida
   camsCam.position.set(...SHOTS_D[0].p);
   let studioInit = false;
   const controls = new OrbitControls(studioCam, canvas);
@@ -115,6 +116,27 @@ export async function createScene({ camsEl, studioEl, onProgress = () => {}, red
   const car = new THREE.Group(); car.add(root); scene.add(car);
   car.updateMatrixWorld(true);
 
+  /* ---------- abitacolo: perni per lancetta del contagiri e pedale dell'acceleratore ---------- */
+  const ck = { needle: null, pedal: null, eye: new THREE.Vector3(), base: -0.16, yaw: 0, pitch: 0, yawT: 0, pitchT: 0, rpm: 900, thr: 0 };
+  {
+    const needles = ['TwiXeR_992_needle_tacho', 'TwiXeR_992_needle_tacho_9000'].map((n) => root.getObjectByName(n)).filter(Boolean);
+    if (needles.length) {
+      const hub = new THREE.Box3().setFromObject(needles[0].children[1] || needles[0]).getCenter(new THREE.Vector3());
+      const pv = new THREE.Group(); pv.position.copy(hub); car.add(pv); pv.updateMatrixWorld(true);
+      needles.forEach((nd) => pv.attach(nd)); ck.needle = pv;
+    }
+    const gp = root.getObjectByName('TwiXeR_992_gaspedal');
+    if (gp) {
+      const b = new THREE.Box3().setFromObject(gp); const top = new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y, (b.min.z + b.max.z) / 2);
+      const pv = new THREE.Group(); pv.position.copy(top); car.add(pv); pv.updateMatrixWorld(true); pv.attach(gp); ck.pedal = pv;
+    }
+    const seat = root.getObjectByName('TwiXeR_992_seat_FL'), wheel = root.getObjectByName('TwiXeR_992_steer_3');
+    const sb = seat ? new THREE.Box3().setFromObject(seat) : null, wc = wheel ? new THREE.Box3().setFromObject(wheel).getCenter(new THREE.Vector3()) : new THREE.Vector3(0.28, 0.85, -0.34);
+    ck.eye.set(sb ? sb.min.x + (sb.max.x - sb.min.x) * 0.5 : -0.14, sb ? sb.max.y - 0.13 : 1.09, wc.z);
+    ck.wheel = wc;
+  }
+  const ckLight = new THREE.PointLight(0xfff1e6, 0, 2.4, 1.6); ckLight.position.set(0.05, 1.22, -0.1); scene.add(ckLight);
+
   await yieldMain();
   /* ---------- luci: chiarore dei fari e dei fanali (sprite additivi) ---------- */
   const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.25, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
@@ -167,7 +189,7 @@ export async function createScene({ camsEl, studioEl, onProgress = () => {}, red
 
   /* ---------- modalità e dimensionamento ---------- */
   let mode = null, host = null, W = 1, H = 1;
-  const activeCam = () => mode === 'studio' ? studioCam : camsCam;
+  const activeCam = () => mode === 'studio' ? studioCam : mode === 'cockpit' ? ckCam : camsCam;
   function fit() {
     if (!host) return;
     const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
@@ -175,6 +197,7 @@ export async function createScene({ camsEl, studioEl, onProgress = () => {}, red
     if (!studioInit && mode === 'studio') { studioInit = true; const d = w < 700 ? 8.4 : w / h < 1.5 ? 7.6 : 6.5; studioCam.position.set(-0.69 * d, 0.23 * d, 0.67 * d); }
     const narrow = w < 700;
     for (const c of [camsCam, studioCam]) { c.aspect = w / h; c.fov = narrow ? 44 : (w / h < 1.2 ? 38 : 32); c.userData.base = c.fov; c.updateProjectionMatrix(); }
+    ckCam.aspect = w / h; ckCam.fov = w / h < 0.8 ? 78 : w / h < 1.3 ? 68 : 58; ckCam.updateProjectionMatrix(); ck.base = w / h < 0.8 ? -0.34 : -0.16;
     shots = narrow || w / h < 0.9 ? SHOTS_M : SHOTS_D; buildPaths();
     needsRender = true;
   }
@@ -184,17 +207,36 @@ export async function createScene({ camsEl, studioEl, onProgress = () => {}, red
     host = el;
     controls.enabled = m === 'studio';
     /* OrbitControls imposta touch-action:none sul canvas: su iPhone bloccava lo scroll della pagina. In 3D scorre sempre; nel configuratore solo il gesto orizzontale ruota. */
-    canvas.style.touchAction = m === 'studio' ? 'pan-y' : 'auto';
-    canvas.style.pointerEvents = m === 'studio' ? 'auto' : 'none';
+    canvas.style.touchAction = m === 'cams' ? 'auto' : 'pan-y';
+    canvas.style.pointerEvents = m === 'cams' ? 'none' : 'auto';
+    canvas.style.cursor = m === 'cockpit' ? 'grab' : '';
     mirror.visible = m === 'cams' && mirrorOn;
     floor.visible = m === 'cams';
+    shadow.visible = m !== 'cockpit';
     shadow.material.opacity = m === 'cams' ? 0.95 : 0.7;
-    rim.intensity = m === 'cams' ? 1.1 : 0.5;
-    renderer.toneMappingExposure = m === 'cams' ? 1.0 : 1.12;
+    rim.intensity = m === 'cams' ? 1.1 : m === 'cockpit' ? 0.7 : 0.5;
+    ckLight.intensity = m === 'cockpit' ? 1.6 : 0;
+    renderer.toneMappingExposure = m === 'cams' ? 1.0 : m === 'cockpit' ? 1.3 : 1.12;
     for (const g of glows) g.sp.visible = m === 'cams';
     fit();
   }
   new ResizeObserver(() => fit()).observe(camsEl); new ResizeObserver(() => fit()).observe(studioEl);
+  if (cockpitEl) new ResizeObserver(() => fit()).observe(cockpitEl);
+
+  /* ---------- abitacolo: guardarsi intorno trascinando (con inerzia), giri motore ---------- */
+  let drag = null;
+  canvas.addEventListener('pointerdown', (e) => { if (mode !== 'cockpit') return; drag = { x: e.clientX, y: e.clientY, yaw: ck.yawT, pitch: ck.pitchT }; canvas.style.cursor = 'grabbing'; });
+  addEventListener('pointermove', (e) => {
+    if (!drag || mode !== 'cockpit') return;
+    const k = 2.2 / Math.max(320, W);
+    ck.yawT = Math.max(-1.25, Math.min(1.25, drag.yaw - (e.clientX - drag.x) * k * 1.6));
+    ck.pitchT = Math.max(-0.45, Math.min(0.32, drag.pitch - (e.clientY - drag.y) * k));
+  }, { passive: true });
+  const endDrag = () => { if (drag) { drag = null; if (mode === 'cockpit') canvas.style.cursor = 'grab'; } };
+  addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag);
+  /* lancetta: a riposo punta in alto; sul quadrante 992 lo zero è in basso a sinistra, 9.000 in basso a destra */
+  const NEEDLE_ZERO = -2.5, NEEDLE_SWEEP = 4.24; // radianti, attorno all'asse X (il quadrante guarda verso il pilota)
+  function setRpm(rpm, thr = 0) { ck.rpm = rpm; ck.thr = thr; }
 
   /* ---------- percorso di camera: CatmullRom, guidato dallo scroll ---------- */
   let shots = SHOTS_D, posCurve, tgtCurve;
@@ -260,6 +302,17 @@ export async function createScene({ camsEl, studioEl, onProgress = () => {}, red
       vel += (velTarget - vel) * (1 - Math.exp(-dt * 6));
       const fovBase = camsCam.userData.base || camsCam.fov; camsCam.userData.base = fovBase;
       const f = fovBase - Math.min(4, Math.abs(vel) * 0.0035); if (Math.abs(camsCam.fov - f) > 0.01) { camsCam.fov = f; camsCam.updateProjectionMatrix(); }
+    } else if (mode === 'cockpit') {
+      const k = 1 - Math.exp(-dt * 6);
+      ck.yaw += (ck.yawT - ck.yaw) * k; ck.pitch += (ck.pitchT - ck.pitch) * k;
+      if (!drag) { ck.yawT *= 1 - Math.min(1, dt * 0.25); ck.pitchT *= 1 - Math.min(1, dt * 0.25); } // torna piano davanti
+      const r01 = clamp01((ck.rpm - 900) / 8100);
+      const shake = reduce ? 0 : 0.0007 + 0.0022 * r01 * r01;
+      ckCam.position.copy(ck.eye); ckCam.position.y += Math.sin(time * 61) * shake; ckCam.position.z += Math.sin(time * 47) * shake * 0.6;
+      const dir = tmpV.set(Math.cos(ck.pitch + ck.base) * Math.cos(ck.yaw), Math.sin(ck.pitch + ck.base), -Math.cos(ck.pitch + ck.base) * Math.sin(ck.yaw));
+      ckCam.lookAt(goalT.copy(ckCam.position).add(dir));
+      if (ck.needle) ck.needle.rotation.x = NEEDLE_ZERO + NEEDLE_SWEEP * clamp01(ck.rpm / 9000);
+      if (ck.pedal) ck.pedal.rotation.z += ((-0.26 * ck.thr) - ck.pedal.rotation.z) * Math.min(1, dt * 18);
     } else { controls.update(); }
     renderer.render(scene, activeCam());
     // qualità adattiva: se i frame sono lenti scende la risoluzione (mai sotto 1)
@@ -273,5 +326,5 @@ export async function createScene({ camsEl, studioEl, onProgress = () => {}, red
   // primo frame subito, così nessun lampo vuoto
   camsCam.position.set(...shots[0].p); lookAt.set(...shots[0].t);
 
-  return { setMode, setProgress, setVelocity, setPaint, render, currentShot, get mobile() { return mobile; }, shotCount: N, canvas, renderer };
+  return { setMode, setProgress, setVelocity, setPaint, setRpm, hasCockpit: !!cockpitEl, render, currentShot, get mobile() { return mobile; }, shotCount: N, canvas, renderer };
 }
