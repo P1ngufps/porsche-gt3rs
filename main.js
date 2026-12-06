@@ -281,7 +281,7 @@ function boot() {
     };
     setShot(0);
     dots.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i; const y = sec.offsetTop + (sec.offsetHeight - innerHeight) * ((i + 0.45) / SHOTS.length); lenis ? lenis.scrollTo(y, { duration: 1.8 }) : scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' }); });
-    ST.create({ trigger: sec, start: 'top 60%', end: 'bottom 40%', onToggle: (s) => zone('cams', s.isActive) });
+    ST.create({ trigger: sec, start: 'top 60%', end: 'bottom 40%', onToggle: (s) => { zone('cams', s.isActive); document.body.classList.toggle('on3d', s.isActive); } });
     ST.create({ trigger: sec, start: 'top top', end: 'bottom bottom', onUpdate: (s) => { prog.style.transform = `scaleX(${s.progress})`; scene3d?.setProgress(s.progress); scene3d?.setVelocity(s.getVelocity()); setShot(Math.min(SHOTS.length - 1, Math.floor(s.progress * SHOTS.length))); } });
     ST.create({ trigger: sec, start: 'top bottom', end: 'bottom top', onToggle: (s) => { vis.cams = s.isActive; applyMode(); } });
     ST.create({ trigger: '#colori', start: 'top bottom', end: 'bottom top', onToggle: (s) => { vis.studio = s.isActive; applyMode(); } });
