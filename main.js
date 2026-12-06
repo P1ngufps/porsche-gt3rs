@@ -247,6 +247,8 @@ function setColor(i) {
   const c = COLORS[i];
   sws.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.i === i)));
   studioSec.style.setProperty('--tint', c.bg);
+  const [r, g, b] = [1, 3, 5].map(k => parseInt(c.bg.slice(k, k + 2), 16) / 255);
+  studioSec.classList.toggle('on-dark', 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.35);
   cName.textContent = `${c.n} · ${c.it}`;
   if (c.base) { paint.mats.forEach(m => m.userData.uOn.value = 0); }
   else { paint.target.set(c.c); paint.mats.forEach(m => m.userData.uOn.value = 1); }
