@@ -46,7 +46,7 @@ function boot() {
   gsap.ticker.lagSmoothing(0);
 
   /* ---------- scroll fluido: Lenis nello stesso ticker di GSAP ---------- */
-  let lenis = null, audio = null;
+  let lenis = null, audio = null; const zones = new Set(); const zone = (n, v) => { v ? zones.add(n) : zones.delete(n); audio?.active(zones.size > 0); };
   if (Lenis && !reduce) {
     lenis = new Lenis({ lerp: 0.078, smoothWheel: true, wheelMultiplier: 0.9 });
     lenis.on('scroll', (e) => { ST.update(); audio?.scroll(e.velocity); });
@@ -67,7 +67,7 @@ function boot() {
     if (!audio) { const { createEngineAudio } = await import('./audio.js'); audio = createEngineAudio({ gsap }); }
     const turnOn = !audio.on; sndBtn.setAttribute('aria-pressed', String(turnOn));
     sndBtn.querySelector('b').textContent = turnOn ? 'on' : 'off'; sndBtn.setAttribute('aria-label', turnOn ? 'Disattiva il suono del motore' : 'Attiva il suono del motore');
-    if (turnOn) { const ok = await audio.enable(); if (!ok) { sndBtn.setAttribute('aria-pressed', 'false'); sndBtn.querySelector('b').textContent = 'off'; } } else audio.disable();
+    if (turnOn) { const ok = await audio.enable(); audio.active(zones.size > 0); if (!ok) { sndBtn.setAttribute('aria-pressed', 'false'); sndBtn.querySelector('b').textContent = 'off'; } } else audio.disable();
   });
   document.addEventListener('visibilitychange', () => audio?.pauseHidden(document.hidden));
 
@@ -255,7 +255,8 @@ function boot() {
     const needle = $('needle'), num = $('revNum');
     const set = (p) => { const k = clamp01((p - 0.06) / 0.78), rpm = 9000 * k, jit = p > 0.9 && !reduce ? Math.sin(p * 900) * 0.8 : 0; gsap.set(needle, { rotation: deg(rpm) + jit, svgOrigin: '200 200' }); fill.style.strokeDashoffset = L * (1 - k); num.textContent = thou(rpm); };
     set(reduce ? 1 : 0);
-    ST.create({ trigger: '#contagiri', start: 'top top', end: 'bottom bottom', scrub: true, onUpdate: (s) => { set(s.progress); const k = clamp01((s.progress - 0.06) / 0.78); s.progress > 0 && s.progress < 1 ? audio?.gauge(900 + 8100 * k) : audio?.gaugeOff(); }, onLeave: () => audio?.gaugeOff(), onLeaveBack: () => audio?.gaugeOff() });
+    ST.create({ trigger: '#contagiri', start: 'top top', end: 'bottom bottom', scrub: true, onUpdate: (s) => { set(s.progress); const k = clamp01((s.progress - 0.06) / 0.78); s.progress > 0 && s.progress < 1 ? audio?.gauge(900 + 8100 * k) : audio?.gaugeOff(); }, onLeave: () => audio?.gaugeOff(), onLeaveBack: () => audio?.gaugeOff(), onToggle: (s) => zone('gauge', s.isActive) });
+    ST.create({ trigger: '#contagiri', start: 'top 70%', end: 'bottom 30%', onToggle: (s) => zone('gaugeV', s.isActive) });
   }
 
   /* barre di accelerazione */
@@ -280,6 +281,7 @@ function boot() {
     };
     setShot(0);
     dots.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i; const y = sec.offsetTop + (sec.offsetHeight - innerHeight) * ((i + 0.45) / SHOTS.length); lenis ? lenis.scrollTo(y, { duration: 1.8 }) : scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' }); });
+    ST.create({ trigger: sec, start: 'top 60%', end: 'bottom 40%', onToggle: (s) => zone('cams', s.isActive) });
     ST.create({ trigger: sec, start: 'top top', end: 'bottom bottom', onUpdate: (s) => { prog.style.transform = `scaleX(${s.progress})`; scene3d?.setProgress(s.progress); scene3d?.setVelocity(s.getVelocity()); setShot(Math.min(SHOTS.length - 1, Math.floor(s.progress * SHOTS.length))); } });
     ST.create({ trigger: sec, start: 'top bottom', end: 'bottom top', onToggle: (s) => { vis.cams = s.isActive; applyMode(); } });
     ST.create({ trigger: '#colori', start: 'top bottom', end: 'bottom top', onToggle: (s) => { vis.studio = s.isActive; applyMode(); } });
